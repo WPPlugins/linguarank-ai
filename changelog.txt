@@ -1,5 +1,10 @@
 LinguaRank AI changelog
 
+= 1.1.1 =
+* Fixed translation of ACF blocks registered with custom namespaces such as theme/testimonial.
+* Added reliable ACF block detection through the ACF registry and field-reference attributes.
+* Improved fallback detection for testimonial roles, positions, quotes, notes, and other reader-facing fields.
+
 = 1.1.0 =
 * Added automatic translation for ACF blocks stored in Gutenberg comment JSON.
 * Added ACF API integration for text, textarea, WYSIWYG, repeater, group, flexible content, clone, and link fields.

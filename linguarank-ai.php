@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LinguaRank AI
  * Description: AI translation and SEO localization for Polylang, Gutenberg, and ACF, with provider fallback.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: irbiscss
  * Author URI: https://profiles.wordpress.org/irbiscss/
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LINGUARANK_AI_VERSION', '1.1.0');
+define('LINGUARANK_AI_VERSION', '1.1.1');
 define('LINGUARANK_AI_PLUGIN_FILE', __FILE__);
 define('LINGUARANK_AI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LINGUARANK_AI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -5647,7 +5647,7 @@ final class LinguaRank_AI_Plugin {
             return false;
         }
 
-        return (bool) preg_match('/(?:^|_)(?:title|subtitle|headline|heading|subheading|text|content|copy|description|summary|excerpt|caption|label|question|answer|name|button_text|cta_text)(?:_|$)/', $key);
+        return (bool) preg_match('/(?:^|_)(?:title|subtitle|headline|heading|subheading|text|content|copy|description|summary|excerpt|caption|label|question|answer|name|position|role|quote|author|note|subnote|feature|body|lead|eyebrow|kicker|button_text|cta_text)(?:_|$)/', $key);
     }
 
     private function collect_acf_value_fragments($value, $value_path, $field, &$fragments, $base = array()) {
@@ -6717,7 +6717,31 @@ final class LinguaRank_AI_Plugin {
         $block_name = strtolower((string) ($block['blockName'] ?? ''));
         $attribute_name = strtolower((string) ($block['attrs']['name'] ?? ''));
 
-        return strpos($block_name, 'acf/') === 0 || strpos($attribute_name, 'acf/') === 0;
+        if (strpos($block_name, 'acf/') === 0 || strpos($attribute_name, 'acf/') === 0) {
+            return true;
+        }
+
+        // ACF 6 block.json supports any namespace (for example thm/testimonial).
+        foreach (array_unique(array_filter(array($block_name, $attribute_name))) as $name) {
+            if (function_exists('acf_has_block_type') && acf_has_block_type($name)) {
+                return true;
+            }
+            if (function_exists('acf_get_block_type') && is_array(acf_get_block_type($name))) {
+                return true;
+            }
+        }
+
+        // Keep custom-namespace blocks portable even when the ACF registry is unavailable.
+        $data = $block['attrs']['data'] ?? array();
+        if (is_array($data)) {
+            foreach ($data as $key => $value) {
+                if (strpos((string) $key, '_') === 0 && is_string($value) && preg_match('/^field_[A-Za-z0-9_-]+$/', $value)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function collect_acf_block_data_fragments($data, $block_path, &$fragments) {

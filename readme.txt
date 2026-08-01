@@ -4,7 +4,7 @@ Tags: translation, multilingual, polylang, ai, seo
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -134,6 +134,11 @@ Translation requires sending selected site text to the AI provider chosen by the
 LinguaRank AI does not collect analytics, create an external LinguaRank account, or send data to a separate service operated by the plugin author.
 
 == Changelog ==
+
+= 1.1.1 =
+* Fixed translation of ACF blocks registered with custom namespaces such as theme/testimonial.
+* Added reliable ACF block detection through the ACF registry and field-reference attributes.
+* Improved fallback detection for testimonial roles, positions, quotes, notes, and other reader-facing fields.
 
 = 1.1.0 =
 * Added automatic translation for ACF blocks and ACF post fields.
