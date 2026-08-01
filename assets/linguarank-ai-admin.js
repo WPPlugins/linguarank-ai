@@ -458,6 +458,105 @@
         $(this).closest('[data-linguarank-ai-language-card]').toggleClass('is-selected', this.checked);
     });
 
+    function estimateTranslation(postId) {
+        var $output = $('[data-linguarank-ai-estimate]');
+        if (!$output.length) {
+            return;
+        }
+        if (!postId) {
+            $output.removeClass('is-ready is-error').find('span').text(LinguaRankAIAdmin.strings.estimateHint || '');
+            return;
+        }
+        $output.addClass('is-loading').removeClass('is-ready is-error');
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: { action: 'linguarank_ai_estimate_translation', nonce: LinguaRankAIAdmin.nonce, post_id: postId }
+        }).done(function (response) {
+            if (!response || !response.success) {
+                $output.addClass('is-error').find('span').text(messageFromResponse(response));
+                return;
+            }
+            $output.addClass('is-ready').find('span').text(response.data.message || '');
+        }).fail(function (xhr) {
+            $output.addClass('is-error').find('span').text(messageFromResponse(xhr.responseJSON || null));
+        }).always(function () {
+            $output.removeClass('is-loading');
+        });
+    }
+
+    $(document).on('change', '#linguarank_ai_quick_post', function () {
+        estimateTranslation($(this).val());
+    });
+
+    $(document).on('click', '.linguarank-ai-add-glossary-row', function () {
+        var $root = $(this).closest('[data-linguarank-ai-glossary]');
+        var template = $root.find('[data-linguarank-ai-glossary-template]').html() || '';
+        var index = Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
+        $root.find('[data-linguarank-ai-glossary-rows]').append(template.replace(/__INDEX__/g, index));
+    });
+
+    $(document).on('click', '.linguarank-ai-remove-glossary-row', function () {
+        $(this).closest('[data-linguarank-ai-glossary-row]').remove();
+    });
+
+    $(document).on('change', '[data-linguarank-ai-reviewer]', function () {
+        var $select = $(this);
+        $select.prop('disabled', true);
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: {
+                action: 'linguarank_ai_assign_reviewer',
+                nonce: LinguaRankAIAdmin.nonce,
+                post_id: $select.data('post-id'),
+                language: $select.data('language'),
+                user_id: $select.val()
+            }
+        }).fail(function (xhr) {
+            window.alert(messageFromResponse(xhr.responseJSON || null));
+        }).always(function () {
+            $select.prop('disabled', false);
+        });
+    });
+
+    $(document).on('click', '.linguarank-ai-toggle-lock', function (event) {
+        event.preventDefault();
+        var $button = $(this);
+        var shouldLock = String($button.data('locked')) !== '1';
+        setButtonBusy($button, true);
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: {
+                action: 'linguarank_ai_toggle_translation_lock',
+                nonce: LinguaRankAIAdmin.nonce,
+                translation_id: $button.data('translation-id'),
+                locked: shouldLock ? 1 : 0
+            }
+        }).done(function (response) {
+            if (!response || !response.success) {
+                return;
+            }
+            $button.data('locked', response.data.locked ? '1' : '0')
+                .attr('data-locked', response.data.locked ? '1' : '0')
+                .toggleClass('is-locked', !!response.data.locked)
+                .text(response.data.label || '');
+        }).always(function () {
+            setButtonBusy($button, false);
+        });
+    });
+
+    $(document).on('click', '.linguarank-ai-load-compatibility', function (event) {
+        event.preventDefault();
+        var $button = $(this);
+        setButtonBusy($button, true);
+        ajaxSimpleAction('linguarank_ai_elementor_matrix', {}, $button, '[data-linguarank-ai-compatibility-output]', 'matrixHtml');
+    });
+
     $(document).on('click', '.linguarank-ai-run-translate', function (event) {
         event.preventDefault();
         if ($(this).hasClass('is-busy')) {

@@ -1,5 +1,23 @@
 LinguaRank AI changelog
 
+= 1.2.0 =
+* Split translation, provider, content-adapter, and admin responsibilities into smaller internal modules.
+* Added a language-aware structured glossary with preserve/required-translation rules and CSV import/export.
+* Added preflight token/request/cost estimates and configurable pricing rates.
+* Added manual-edit protection, reviewer assignments, reviewer access, and deterministic QA scores.
+* Added WooCommerce product and variation synchronization with safe SKU and taxonomy handling.
+* Added an Elementor adapter API and a lazily loaded local widget compatibility matrix.
+* Added a redacted support diagnostics export.
+* Added an optional secured OpenAI-compatible provider for server-local Ollama or trusted LiteLLM gateways.
+
+= 1.1.3 =
+* Added progressive Elementor translation for standard and third-party widgets, repeaters, nested containers, Atomic widgets, and referenced saved templates.
+* Added strict Elementor document validation, template ID remapping, source-change detection, cache regeneration, and snapshot restoration.
+* Fixed string fragment IDs in batched provider responses so Elementor text stays mapped to the correct controls.
+* Hardened the Elementor fallback classifier to preserve layout, responsive, CSS, link, media, and technical settings.
+* Added deterministic protection for ESW/E-SW and exact `Term = Term` glossary rules.
+* Improved language catalog flag and checkbox sizing and alignment.
+
 = 1.1.2 =
 * Added the locally bundled Manrope variable font for the admin interface without remote font requests.
 * Added paginated material browsing and server-side search for large existing sites.
