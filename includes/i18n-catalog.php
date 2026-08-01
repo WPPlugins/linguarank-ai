@@ -116,6 +116,8 @@ function linguarank_ai_i18n_catalog() {
         __('Maximum AI response size. Large Gutenberg pages usually need a high limit.', 'linguarank-ai'),
         __('How many blocks to send in one request. Smaller is safer; larger is faster.', 'linguarank-ai'),
         __('Use Translation Memory', 'linguarank-ai'),
+        __('Translate ACF fields and blocks automatically', 'linguarank-ai'),
+        __('Detects ACF field types automatically. Text, textarea, WYSIWYG, repeater, group, flexible content, and link labels are translated; URLs, media, IDs, field keys, and layout values stay unchanged.', 'linguarank-ai'),
         __('Automatically starts translation after saving published content.', 'linguarank-ai'),
         __('Auto-translate', 'linguarank-ai'),
         __('Ready translations', 'linguarank-ai'),

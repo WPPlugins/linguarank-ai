@@ -4,7 +4,7 @@ Tags: translation, multilingual, polylang, ai, seo
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,7 @@ LinguaRank AI works only in the WordPress admin area. It does not add a public l
 * Post titles, excerpts, and readable text inside Gutenberg blocks.
 * URL slugs and supported SEO titles, descriptions, keywords, and social fields.
 * Selected categories, tags, reusable blocks, internal links, and text-based custom fields.
+* ACF blocks and ACF field groups, including text, textarea, WYSIWYG, repeater, group, flexible content, and link labels.
 * Registered Polylang strings when they are available in the current WordPress setup.
 
 The plugin recognizes Yoast SEO fields and common metadata used by Rank Math, AIOSEO, SEOPress, and UAS SEO. Unsupported technical values, IDs, layout settings, and binary data are left unchanged.
@@ -51,6 +52,8 @@ You can also connect OpenAI, Google Gemini, DeepSeek, or OpenRouter directly. Th
 * A Clear Translations action that removes generated translations without deleting the source item.
 
 Images are reused instead of duplicated. Text stored in image alt text or captions can be translated, but LinguaRank AI does not edit text that is part of the image itself.
+
+For ACF content, LinguaRank AI translates reader-facing text and preserves field references, row order, layouts, URLs, media IDs, relationship values, and other technical data. ACF is optional and is not bundled with this plugin.
 
 AI translation can contain mistakes. Review important legal, financial, medical, or business content before publishing or relying on it.
 
@@ -104,6 +107,10 @@ No. Polylang provides the language definitions and connects the translated WordP
 
 Yes. Long pages are processed in smaller batches during one translation job. Gutenberg comments, block names, nesting, classes, IDs, links, and layout data are preserved and checked before saving.
 
+= Does it translate ACF blocks and fields? =
+
+Yes. When ACF is active, LinguaRank AI detects supported field types and translates reader-facing values in ACF blocks and post fields. Repeaters, groups, flexible content rows, and link labels are supported. URLs, images, files, IDs, field keys, layout names, and relationship values are preserved.
+
 = Will it change or duplicate my images? =
 
 No. Translated pages reuse the original media files. You can replace an image manually if it contains language-specific text.
@@ -127,6 +134,12 @@ Translation requires sending selected site text to the AI provider chosen by the
 LinguaRank AI does not collect analytics, create an external LinguaRank account, or send data to a separate service operated by the plugin author.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added automatic translation for ACF blocks and ACF post fields.
+* Added safe support for repeaters, groups, flexible content, WYSIWYG fields, and link labels.
+* Preserved ACF field references, media, URLs, IDs, layout data, and other technical values.
+* Fixed Gutenberg validation for block JSON that contains HTML from ACF WYSIWYG fields.
 
 = 1.0.0 =
 * Initial public release.

@@ -1,15 +1,15 @@
-# Copyright (C) 2026 Irbis (irbiscss)
+# Copyright (C) 2026 irbiscss
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: LinguaRank AI 1.0.0\n"
+"Project-Id-Version: LinguaRank AI 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/linguarank-ai\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-07-30T12:46:45+00:00\n"
+"POT-Creation-Date: 2026-08-01T20:10:14+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: linguarank-ai\n"
@@ -22,12 +22,12 @@ msgstr ""
 
 #. Description of the plugin
 #: linguarank-ai.php
-msgid "AI translation and SEO localization by Irbis for Polylang, Gutenberg, provider fallback, and configurable languages."
+msgid "AI translation and SEO localization for Polylang, Gutenberg, and ACF, with provider fallback."
 msgstr ""
 
 #. Author of the plugin
 #: linguarank-ai.php
-msgid "Irbis (irbiscss)"
+msgid "irbiscss"
 msgstr ""
 
 #. Author URI of the plugin
@@ -426,1277 +426,1285 @@ msgid "Use Translation Memory"
 msgstr ""
 
 #: includes/i18n-catalog.php:119
-msgid "Automatically starts translation after saving published content."
+msgid "Translate ACF fields and blocks automatically"
 msgstr ""
 
 #: includes/i18n-catalog.php:120
-msgid "Auto-translate"
+msgid "Detects ACF field types automatically. Text, textarea, WYSIWYG, repeater, group, flexible content, and link labels are translated; URLs, media, IDs, field keys, and layout values stay unchanged."
 msgstr ""
 
 #: includes/i18n-catalog.php:121
-msgid "Ready translations"
+msgid "Automatically starts translation after saving published content."
 msgstr ""
 
 #: includes/i18n-catalog.php:122
-msgid "Errors"
+msgid "Auto-translate"
 msgstr ""
 
 #: includes/i18n-catalog.php:123
-msgid "Need create/update"
+msgid "Ready translations"
 msgstr ""
 
 #: includes/i18n-catalog.php:124
-msgid "Translation memory"
+msgid "Errors"
 msgstr ""
 
 #: includes/i18n-catalog.php:125
-msgid "Add terminology rules here: brands, abbreviations, FOB/FOP, ESW, visas, and legal terms."
+msgid "Need create/update"
 msgstr ""
 
 #: includes/i18n-catalog.php:126
-msgid "These are real AI instructions, not a visual note. Every line is added to the prompt for Gutenberg, plain text, and SEO translation. Keep rules short: \"FOB = do not translate\" or \"ФОП -> sole proprietor in English\"."
+msgid "Translation memory"
 msgstr ""
 
 #: includes/i18n-catalog.php:127
+msgid "Add terminology rules here: brands, abbreviations, FOB/FOP, ESW, visas, and legal terms."
+msgstr ""
+
+#: includes/i18n-catalog.php:128
+msgid "These are real AI instructions, not a visual note. Every line is added to the prompt for Gutenberg, plain text, and SEO translation. Keep rules short: \"FOB = do not translate\" or \"ФОП -> sole proprietor in English\"."
+msgstr ""
+
+#: includes/i18n-catalog.php:129
 msgid ""
 "Diia City = Diia City\n"
 "ФОП -> sole proprietor / private entrepreneur / JDG by context\n"
 "Do not translate brand names"
 msgstr ""
 
-#: includes/i18n-catalog.php:130
+#: includes/i18n-catalog.php:132
 msgid "Save Settings"
 msgstr ""
 
-#: includes/i18n-catalog.php:131
+#: includes/i18n-catalog.php:133
 msgid "Test AI Chain"
 msgstr ""
 
-#: includes/i18n-catalog.php:132
+#: includes/i18n-catalog.php:134
 msgid "Clear Translation Memory"
 msgstr ""
 
-#: includes/i18n-catalog.php:133
+#: includes/i18n-catalog.php:135
 msgid "Title"
 msgstr ""
 
-#: includes/i18n-catalog.php:134
+#: includes/i18n-catalog.php:136
 msgid "There are no posts or pages to translate yet."
 msgstr ""
 
-#: includes/i18n-catalog.php:135
+#: includes/i18n-catalog.php:137
 msgid "recent changes"
 msgstr ""
 
-#: includes/i18n-catalog.php:136
+#: includes/i18n-catalog.php:138
 msgid "Type"
 msgstr ""
 
-#: includes/i18n-catalog.php:137
+#: includes/i18n-catalog.php:139
 msgid "Leave auto-detect enabled or explicitly choose the original language."
 msgstr ""
 
-#: includes/i18n-catalog.php:138
+#: includes/i18n-catalog.php:140
 msgid "Translations"
 msgstr ""
 
-#: includes/i18n-catalog.php:139
+#: includes/i18n-catalog.php:141
 msgid "Percent and current step: Gutenberg, title, excerpt, SEO/Yoast, or saving."
 msgstr ""
 
-#: includes/i18n-catalog.php:140
+#: includes/i18n-catalog.php:142
 msgid "Action"
 msgstr ""
 
-#: includes/i18n-catalog.php:141
+#: includes/i18n-catalog.php:143
 msgid "Translate"
 msgstr ""
 
-#: includes/i18n-catalog.php:142
+#: includes/i18n-catalog.php:144
 msgid "Recent translation events: successful requests, fallback providers, and errors."
 msgstr ""
 
-#: includes/i18n-catalog.php:143
+#: includes/i18n-catalog.php:145
 msgid "recent events"
 msgstr ""
 
-#: includes/i18n-catalog.php:144
+#: includes/i18n-catalog.php:146
 msgid "No translation events yet."
 msgstr ""
 
-#: includes/i18n-catalog.php:145
+#: includes/i18n-catalog.php:147
 msgid "This is a translated Polylang post created by LinguaRank AI."
 msgstr ""
 
-#: includes/i18n-catalog.php:146
+#: includes/i18n-catalog.php:148
 msgid "Irbis Page Translation"
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:148
+#: includes/i18n-catalog.php:150
 #, php-format
 msgid "Open original #%d"
 msgstr ""
 
-#: includes/i18n-catalog.php:149
+#: includes/i18n-catalog.php:151
 msgid "Original Language"
 msgstr ""
 
-#: includes/i18n-catalog.php:150
+#: includes/i18n-catalog.php:152
 msgid "Auto-detect"
 msgstr ""
 
-#: includes/i18n-catalog.php:151
+#: includes/i18n-catalog.php:153
 msgid "Currently detected as:"
 msgstr ""
 
-#: includes/i18n-catalog.php:152
+#: includes/i18n-catalog.php:154
 msgid "After changing the original language, save the page and then run generation."
 msgstr ""
 
-#: includes/i18n-catalog.php:153
+#: includes/i18n-catalog.php:155
 msgid "Original Snapshot"
 msgstr ""
 
-#: includes/i18n-catalog.php:154
+#: includes/i18n-catalog.php:156
 msgid "Generate Translations"
 msgstr ""
 
-#: includes/i18n-catalog.php:155
+#: includes/i18n-catalog.php:157
 msgid "Clear Translations"
 msgstr ""
 
-#: includes/i18n-catalog.php:156
+#: includes/i18n-catalog.php:158
 msgid "Not allowed."
 msgstr ""
 
-#: includes/i18n-catalog.php:157
+#: includes/i18n-catalog.php:159
 msgid "You do not have permission to translate this post."
 msgstr ""
 
-#: includes/i18n-catalog.php:158
+#: includes/i18n-catalog.php:160
 msgid "Post not found or its post type is not enabled in settings."
 msgstr ""
 
-#: includes/i18n-catalog.php:159
+#: includes/i18n-catalog.php:161
 msgid "This is already a translated version. Run translation from the original."
 msgstr ""
 
-#: includes/i18n-catalog.php:160
+#: includes/i18n-catalog.php:162
 msgid "Translation finished with errors. Check language statuses."
 msgstr ""
 
-#: includes/i18n-catalog.php:161
+#: includes/i18n-catalog.php:163
 msgid "You do not have permission to clear translations."
 msgstr ""
 
-#: includes/i18n-catalog.php:162
+#: includes/i18n-catalog.php:164
 msgid "Translated pages deleted and statuses cleared."
 msgstr ""
 
-#: includes/i18n-catalog.php:163
+#: includes/i18n-catalog.php:165
 msgid "You do not have permission to clear translation memory."
 msgstr ""
 
-#: includes/i18n-catalog.php:164
+#: includes/i18n-catalog.php:166
 msgid "Translation memory cleared."
 msgstr ""
 
-#: includes/i18n-catalog.php:165
+#: includes/i18n-catalog.php:167
 msgid "You do not have permission to test the AI chain."
 msgstr ""
 
-#: includes/i18n-catalog.php:166
-msgid "AI chain is connected. You can start translation."
-msgstr ""
-
-#. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:168
-#, php-format
-msgid "AI providers did not respond: %s"
+msgid "AI chain is connected. You can start translation."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:170
 #, php-format
-msgid "%s must be a public HTTPS URL. Local and private networks are blocked for security."
-msgstr ""
-
-#: includes/i18n-catalog.php:171
-msgid "The AI provider returned an unexpected test response."
+msgid "AI providers did not respond: %s"
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:173
+#: includes/i18n-catalog.php:172
 #, php-format
-msgid "AI chain test failed: %s"
+msgid "%s must be a public HTTPS URL. Local and private networks are blocked for security."
+msgstr ""
+
+#: includes/i18n-catalog.php:173
+msgid "The AI provider returned an unexpected test response."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:175
 #, php-format
-msgid "%s answered the request."
+msgid "AI chain test failed: %s"
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:177
 #, php-format
-msgid "%1$s skipped: %2$s"
+msgid "%s answered the request."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:179
 #, php-format
-msgid "%s returned JSON."
+msgid "%1$s skipped: %2$s"
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:181
 #, php-format
-msgid "%1$s JSON fallback: %2$s"
-msgstr ""
-
-#: includes/i18n-catalog.php:182
-#: includes/i18n-catalog.php:195
-msgid "No WordPress AI Client connector or direct provider API key is configured."
+msgid "%s returned JSON."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:184
+#: includes/i18n-catalog.php:183
 #, php-format
-msgid "All AI providers are unavailable. %s"
+msgid "%1$s JSON fallback: %2$s"
+msgstr ""
+
+#: includes/i18n-catalog.php:184
+#: includes/i18n-catalog.php:197
+msgid "No WordPress AI Client connector or direct provider API key is configured."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:186
 #, php-format
-msgid "All AI providers are unavailable for JSON. %s"
-msgstr ""
-
-#: includes/i18n-catalog.php:187
-msgid "You do not have permission to view progress."
-msgstr ""
-
-#: includes/i18n-catalog.php:188
-msgid "Translation started."
-msgstr ""
-
-#: includes/i18n-catalog.php:189
-msgid "Preparing translation."
-msgstr ""
-
-#: includes/i18n-catalog.php:190
-msgid "Polylang is inactive or unavailable."
-msgstr ""
-
-#: includes/i18n-catalog.php:191
-msgid "Error: Polylang is inactive."
-msgstr ""
-
-#: includes/i18n-catalog.php:192
-msgid "No languages are configured in Polylang."
-msgstr ""
-
-#: includes/i18n-catalog.php:193
-msgid "Error: no languages are configured in Polylang."
-msgstr ""
-
-#: includes/i18n-catalog.php:194
-msgid "No languages to translate."
-msgstr ""
-
-#: includes/i18n-catalog.php:196
-msgid "Error: no WordPress AI Client connector or direct provider API key is configured."
+msgid "All AI providers are unavailable. %s"
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:198
+#: includes/i18n-catalog.php:188
 #, php-format
-msgid "Fresh translation already exists: %s."
+msgid "All AI providers are unavailable for JSON. %s"
+msgstr ""
+
+#: includes/i18n-catalog.php:189
+msgid "You do not have permission to view progress."
+msgstr ""
+
+#: includes/i18n-catalog.php:190
+msgid "Translation started."
+msgstr ""
+
+#: includes/i18n-catalog.php:191
+msgid "Preparing translation."
+msgstr ""
+
+#: includes/i18n-catalog.php:192
+msgid "Polylang is inactive or unavailable."
+msgstr ""
+
+#: includes/i18n-catalog.php:193
+msgid "Error: Polylang is inactive."
+msgstr ""
+
+#: includes/i18n-catalog.php:194
+msgid "No languages are configured in Polylang."
+msgstr ""
+
+#: includes/i18n-catalog.php:195
+msgid "Error: no languages are configured in Polylang."
+msgstr ""
+
+#: includes/i18n-catalog.php:196
+msgid "No languages to translate."
+msgstr ""
+
+#: includes/i18n-catalog.php:198
+msgid "Error: no WordPress AI Client connector or direct provider API key is configured."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:200
 #, php-format
-msgid "Translating Gutenberg blocks: %s."
+msgid "Fresh translation already exists: %s."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:202
 #, php-format
-msgid "Translating title: %s."
+msgid "Translating Gutenberg blocks: %s."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:204
 #, php-format
-msgid "Translating excerpt: %s."
+msgid "Translating title: %s."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:206
 #, php-format
-msgid "Adapting SEO and Yoast fields: %s."
+msgid "Translating excerpt: %s."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:208
 #, php-format
-msgid "Saving Polylang version: %s."
+msgid "Adapting SEO and Yoast fields: %s."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:210
 #, php-format
+msgid "Saving Polylang version: %s."
+msgstr ""
+
+#. translators: Placeholder values are supplied by LinguaRank AI at runtime.
+#: includes/i18n-catalog.php:212
+#, php-format
 msgid "Done: %s."
 msgstr ""
 
-#: includes/i18n-catalog.php:211
+#: includes/i18n-catalog.php:213
 msgid "Translation created or updated."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:213
+#: includes/i18n-catalog.php:215
 #, php-format
 msgid "Error for %1$s: %2$s"
 msgstr ""
 
-#: includes/i18n-catalog.php:214
+#: includes/i18n-catalog.php:216
 msgid "Translation finished with errors."
 msgstr ""
 
-#: includes/i18n-catalog.php:215
+#: includes/i18n-catalog.php:217
 msgid "Full translates content and SEO. Content mode skips AI SEO adaptation. SEO mode updates SEO fields and keeps existing translated content when it exists."
 msgstr ""
 
-#: includes/i18n-catalog.php:216
+#: includes/i18n-catalog.php:218
 msgid "Full: content + SEO"
 msgstr ""
 
-#: includes/i18n-catalog.php:217
+#: includes/i18n-catalog.php:219
 msgid "Content only"
 msgstr ""
 
-#: includes/i18n-catalog.php:218
+#: includes/i18n-catalog.php:220
 msgid "SEO only"
 msgstr ""
 
-#: includes/i18n-catalog.php:219
+#: includes/i18n-catalog.php:221
 msgid "If the page uses WordPress synced patterns or reusable blocks, the plugin creates translated block versions and points translated pages to them."
 msgstr ""
 
-#: includes/i18n-catalog.php:220
+#: includes/i18n-catalog.php:222
 msgid "Internal links in translated content are replaced with links to the corresponding Polylang translation when that translation exists."
 msgstr ""
 
-#: includes/i18n-catalog.php:221
+#: includes/i18n-catalog.php:223
 msgid "Categories, tags, and public taxonomy terms are translated and linked in Polylang when a translated term does not already exist."
 msgstr ""
 
-#: includes/i18n-catalog.php:222
+#: includes/i18n-catalog.php:224
 msgid "Blocks API requests to anything except official OpenAI, Gemini, DeepSeek, and OpenRouter hosts. Disable only for a trusted proxy endpoint."
 msgstr ""
 
-#: includes/i18n-catalog.php:223
+#: includes/i18n-catalog.php:225
 msgid "Enables translation for the meta keys listed below. This is useful for ACF text fields and custom SEO/text fields."
 msgstr ""
 
-#: includes/i18n-catalog.php:224
+#: includes/i18n-catalog.php:226
 msgid "Write exact post meta keys, one per line. Do not include IDs, colors, layout settings, image fields, or technical flags."
 msgstr ""
 
-#: includes/i18n-catalog.php:225
+#: includes/i18n-catalog.php:227
 msgid "One meta key per line. Use only text fields, for example ACF subtitles, FAQ answers, intro text, or legal notes."
 msgstr ""
 
-#: includes/i18n-catalog.php:226
+#: includes/i18n-catalog.php:228
 msgid "Adds a compact built-in rule set to the AI prompt. Your custom glossary is still included too."
 msgstr ""
 
-#: includes/i18n-catalog.php:227
+#: includes/i18n-catalog.php:229
 msgid "No preset"
 msgstr ""
 
-#: includes/i18n-catalog.php:228
+#: includes/i18n-catalog.php:230
 msgid "Crypto tax"
 msgstr ""
 
-#: includes/i18n-catalog.php:229
+#: includes/i18n-catalog.php:231
 msgid "Legal"
 msgstr ""
 
-#: includes/i18n-catalog.php:230
+#: includes/i18n-catalog.php:232
 msgid "Business"
 msgstr ""
 
-#: includes/i18n-catalog.php:231
+#: includes/i18n-catalog.php:233
 msgid "IT and code"
 msgstr ""
 
-#: includes/i18n-catalog.php:232
+#: includes/i18n-catalog.php:234
 msgid "Health Check"
 msgstr ""
 
-#: includes/i18n-catalog.php:233
+#: includes/i18n-catalog.php:235
 msgid "Checking..."
 msgstr ""
 
-#: includes/i18n-catalog.php:234
+#: includes/i18n-catalog.php:236
 msgid "Health check complete."
 msgstr ""
 
-#: includes/i18n-catalog.php:235
+#: includes/i18n-catalog.php:237
 msgid "ok"
 msgstr ""
 
-#: includes/i18n-catalog.php:236
+#: includes/i18n-catalog.php:238
 msgid "check"
 msgstr ""
 
-#: includes/i18n-catalog.php:237
+#: includes/i18n-catalog.php:239
 msgid "Only official provider API hosts are allowed."
 msgstr ""
 
-#: includes/i18n-catalog.php:238
+#: includes/i18n-catalog.php:240
 msgid "Custom public HTTPS provider hosts are allowed."
 msgstr ""
 
-#: includes/i18n-catalog.php:239
+#: includes/i18n-catalog.php:241
 msgid "Table missing. Deactivate and activate the plugin once, or reinstall it."
 msgstr ""
 
-#: includes/i18n-catalog.php:240
+#: includes/i18n-catalog.php:242
 msgid "Stored API keys are encrypted in the database."
 msgstr ""
 
-#: includes/i18n-catalog.php:241
+#: includes/i18n-catalog.php:243
 msgid "OpenSSL is unavailable, so WordPress stores keys without plugin-level encryption."
 msgstr ""
 
-#: includes/i18n-catalog.php:242
-msgid "Shows approximate plugin-side request and token counts plus the last provider response. Provider billing dashboards are still the source of truth."
-msgstr ""
-
-#. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:244
-#, php-format
-msgid "%1$d requests, about %2$d tokens"
+msgid "Shows approximate plugin-side request and token counts plus the last provider response. Provider billing dashboards are still the source of truth."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:246
 #, php-format
+msgid "%1$d requests, about %2$d tokens"
+msgstr ""
+
+#. translators: Placeholder values are supplied by LinguaRank AI at runtime.
+#: includes/i18n-catalog.php:248
+#, php-format
 msgid "Last: %1$s, %2$ss"
 msgstr ""
 
-#: includes/i18n-catalog.php:247
+#: includes/i18n-catalog.php:249
 msgid "No requests yet."
 msgstr ""
 
-#: includes/i18n-catalog.php:248
+#: includes/i18n-catalog.php:250
 msgid "Export Settings"
 msgstr ""
 
-#: includes/i18n-catalog.php:249
+#: includes/i18n-catalog.php:251
 msgid "Import Settings"
 msgstr ""
 
-#: includes/i18n-catalog.php:250
+#: includes/i18n-catalog.php:252
 msgid "Retry Errors"
 msgstr ""
 
-#: includes/i18n-catalog.php:251
+#: includes/i18n-catalog.php:253
 msgid "There are no failed languages to retry."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:253
+#: includes/i18n-catalog.php:255
 #, php-format
 msgid "Translating custom fields: %s."
 msgstr ""
 
-#: includes/i18n-catalog.php:254
+#: includes/i18n-catalog.php:256
 msgid "Settings imported."
 msgstr ""
 
-#: includes/i18n-catalog.php:255
+#: includes/i18n-catalog.php:257
 msgid "Translation queued. Keep this page open while Irbis processes the chunks."
 msgstr ""
 
-#: includes/i18n-catalog.php:256
+#: includes/i18n-catalog.php:258
 msgid "backup 3"
 msgstr ""
 
-#: includes/i18n-catalog.php:257
+#: includes/i18n-catalog.php:259
 msgid "OpenRouter first"
 msgstr ""
 
-#: includes/i18n-catalog.php:258
+#: includes/i18n-catalog.php:260
 msgid "Saved. Used as an additional backup."
 msgstr ""
 
-#: includes/i18n-catalog.php:259
+#: includes/i18n-catalog.php:261
 msgid "Not saved. Add it for access to models through OpenRouter."
 msgstr ""
 
-#: includes/i18n-catalog.php:260
+#: includes/i18n-catalog.php:262
 msgid "OpenRouter model ID selected from the list. Keep the default unless you intentionally route through another model."
 msgstr ""
 
-#: includes/i18n-catalog.php:261
+#: includes/i18n-catalog.php:263
 msgid "Public HTTPS OpenRouter chat completions endpoint. Usually leave it unchanged."
 msgstr ""
 
-#: includes/i18n-catalog.php:262
+#: includes/i18n-catalog.php:264
 msgid "Polylang"
 msgstr ""
 
-#: includes/i18n-catalog.php:263
+#: includes/i18n-catalog.php:265
 msgid "WordPress AI Client"
 msgstr ""
 
-#: includes/i18n-catalog.php:264
+#: includes/i18n-catalog.php:266
 msgid "text connector ready"
 msgstr ""
 
-#: includes/i18n-catalog.php:265
+#: includes/i18n-catalog.php:267
 msgid "No text-generation connector is configured. Open Settings > Connectors."
 msgstr ""
 
-#: includes/i18n-catalog.php:266
+#: includes/i18n-catalog.php:268
 msgid "not available on this WordPress install"
 msgstr ""
 
-#: includes/i18n-catalog.php:267
+#: includes/i18n-catalog.php:269
 msgid "AI providers"
 msgstr ""
 
-#: includes/i18n-catalog.php:268
+#: includes/i18n-catalog.php:270
 msgid "Provider hosts"
 msgstr ""
 
-#: includes/i18n-catalog.php:269
+#: includes/i18n-catalog.php:271
 msgid "Memory table"
 msgstr ""
 
-#: includes/i18n-catalog.php:270
+#: includes/i18n-catalog.php:272
 msgid "OpenSSL"
 msgstr ""
 
-#: includes/i18n-catalog.php:271
+#: includes/i18n-catalog.php:273
 msgid "WP-Cron"
 msgstr ""
 
-#: includes/i18n-catalog.php:272
+#: includes/i18n-catalog.php:274
 msgid "Cancel Job"
 msgstr ""
 
-#: includes/i18n-catalog.php:273
-msgid "Translation job cancelled."
-msgstr ""
-
-#. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:275
-#, php-format
-msgid "%d translated pages deleted. Statuses cleared."
+msgid "Translation job cancelled."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:277
 #, php-format
-msgid "Some translations could not be deleted: %s"
-msgstr ""
-
-#: includes/i18n-catalog.php:278
-msgid "Delete generated translated pages for this original? This cannot be undone."
-msgstr ""
-
-#: includes/i18n-catalog.php:279
-msgid "Quality Check"
+msgid "%d translated pages deleted. Statuses cleared."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:281
+#: includes/i18n-catalog.php:279
 #, php-format
-msgid "OK: %d translated versions checked."
+msgid "Some translations could not be deleted: %s"
+msgstr ""
+
+#: includes/i18n-catalog.php:280
+msgid "Delete generated translated pages for this original? This cannot be undone."
+msgstr ""
+
+#: includes/i18n-catalog.php:281
+msgid "Quality Check"
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:283
 #, php-format
-msgid "%1$d issues found across %2$d translated versions."
+msgid "OK: %d translated versions checked."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:285
 #, php-format
-msgid "%1$s: structure check failed - %2$s"
+msgid "%1$d issues found across %2$d translated versions."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:287
 #, php-format
-msgid "%s: title is empty."
+msgid "%1$s: structure check failed - %2$s"
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:289
 #, php-format
-msgid "%1$s: SEO field is missing: %2$s."
+msgid "%s: title is empty."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:291
 #, php-format
+msgid "%1$s: SEO field is missing: %2$s."
+msgstr ""
+
+#. translators: Placeholder values are supplied by LinguaRank AI at runtime.
+#: includes/i18n-catalog.php:293
+#, php-format
 msgid "%s: slug matches the original."
 msgstr ""
 
-#: includes/i18n-catalog.php:292
+#: includes/i18n-catalog.php:294
 msgid "Primary translation provider. When the key is saved, the plugin tries OpenAI first."
 msgstr ""
 
-#: includes/i18n-catalog.php:293
+#: includes/i18n-catalog.php:295
 msgid "Backup provider. If OpenAI is unavailable or over quota, the plugin tries Gemini."
 msgstr ""
 
-#: includes/i18n-catalog.php:294
+#: includes/i18n-catalog.php:296
 msgid "Third provider in the chain. Used after OpenAI and Gemini if they fail."
 msgstr ""
 
-#: includes/i18n-catalog.php:295
+#: includes/i18n-catalog.php:297
 msgid "Yoast SEO is optional, but when active the plugin translates title, description, keywords, social fields, and slug."
 msgstr ""
 
-#: includes/i18n-catalog.php:296
+#: includes/i18n-catalog.php:298
 msgid "Polylang is required: it creates separate language posts and connects them to admin flags."
 msgstr ""
 
-#: includes/i18n-catalog.php:297
+#: includes/i18n-catalog.php:299
 msgid "When enabled, publishing or updating the original starts translation through WP-Cron."
 msgstr ""
 
-#: includes/i18n-catalog.php:298
+#: includes/i18n-catalog.php:300
 msgid "Languages the plugin creates versions for. The original language is skipped."
 msgstr ""
 
-#: includes/i18n-catalog.php:299
+#: includes/i18n-catalog.php:301
 msgid "Recent posts and pages currently shown in the management table."
 msgstr ""
 
-#: includes/i18n-catalog.php:300
+#: includes/i18n-catalog.php:302
 msgid "How many language versions are created and match the current original."
 msgstr ""
 
-#: includes/i18n-catalog.php:301
+#: includes/i18n-catalog.php:303
 msgid "How many translations ended with an error. Details are in language statuses and the log."
 msgstr ""
 
-#: includes/i18n-catalog.php:302
+#: includes/i18n-catalog.php:304
 msgid "Translations that need creation or refresh after source or SEO changes."
 msgstr ""
 
-#: includes/i18n-catalog.php:303
+#: includes/i18n-catalog.php:305
 msgid "Cache for identical fragments. It speeds up repeat translations and lowers API usage."
 msgstr ""
 
-#: includes/i18n-catalog.php:304
+#: includes/i18n-catalog.php:306
 msgid "Select content and press the button to create all missing language versions."
 msgstr ""
 
-#: includes/i18n-catalog.php:305
+#: includes/i18n-catalog.php:307
 msgid "Shows recent original posts and pages from the selected post types."
 msgstr ""
 
-#: includes/i18n-catalog.php:306
+#: includes/i18n-catalog.php:308
 msgid "Configure the AI chain, language map, post types, limits, and glossary."
 msgstr ""
 
-#: includes/i18n-catalog.php:307
+#: includes/i18n-catalog.php:309
 msgid "Paste provider keys here. OpenAI is enough, but Gemini and DeepSeek provide backup if a quota or API issue appears."
 msgstr ""
 
-#: includes/i18n-catalog.php:308
+#: includes/i18n-catalog.php:310
 msgid "Paste your OpenAI API key. Leaving this empty does not delete an already saved key."
 msgstr ""
 
-#: includes/i18n-catalog.php:309
+#: includes/i18n-catalog.php:311
 msgid "Public HTTPS endpoint for the OpenAI Responses API. Local addresses are blocked."
 msgstr ""
 
-#: includes/i18n-catalog.php:310
+#: includes/i18n-catalog.php:312
 msgid "Paste your Gemini API key. It is used as backup after OpenAI."
 msgstr ""
 
-#: includes/i18n-catalog.php:311
+#: includes/i18n-catalog.php:313
 msgid "Paste your DeepSeek API key. It is used as an additional backup."
 msgstr ""
 
-#: includes/i18n-catalog.php:312
+#: includes/i18n-catalog.php:314
 msgid "Select the Polylang languages that should receive duplicated translations."
 msgstr ""
 
-#: includes/i18n-catalog.php:313
+#: includes/i18n-catalog.php:315
 msgid "Reuses identical fragments that were already translated."
 msgstr ""
 
-#: includes/i18n-catalog.php:314
+#: includes/i18n-catalog.php:316
 msgid "Shows originals, current language, translation statuses, and the run button."
 msgstr ""
 
-#: includes/i18n-catalog.php:315
+#: includes/i18n-catalog.php:317
 msgid "Short fingerprint of text and SEO fields. It tells the plugin when a translation is outdated."
 msgstr ""
 
-#: includes/i18n-catalog.php:316
+#: includes/i18n-catalog.php:318
 msgid "Shows each language as original, ready, needs update, or error."
 msgstr ""
 
-#: includes/i18n-catalog.php:317
+#: includes/i18n-catalog.php:319
 msgid "Creates or updates language versions with the same Gutenberg structure and translated SEO."
 msgstr ""
 
-#: includes/i18n-catalog.php:318
+#: includes/i18n-catalog.php:320
 msgid "Deletes generated translated pages for this original and clears plugin statuses. It does not delete the original page."
 msgstr ""
 
-#: includes/i18n-catalog.php:319
+#: includes/i18n-catalog.php:321
 msgid "Choose which AI provider is tried first. Auto uses WordPress AI Client first when available, then OpenAI, Gemini, DeepSeek, and OpenRouter."
 msgstr ""
 
-#: includes/i18n-catalog.php:320
+#: includes/i18n-catalog.php:322
 msgid "Recommended WordPress 7.0+ provider-agnostic AI path. Site owners configure connectors once in WordPress settings, and LinguaRank AI does not store those credentials."
 msgstr ""
 
-#: includes/i18n-catalog.php:321
+#: includes/i18n-catalog.php:323
 msgid "No API key is entered here. Configure an AI provider in Settings > Connectors, then choose WordPress AI Client as the first provider or leave Auto enabled."
 msgstr ""
 
-#: includes/i18n-catalog.php:322
+#: includes/i18n-catalog.php:324
 msgid "Runs translation only for languages currently marked as error."
 msgstr ""
 
-#: includes/i18n-catalog.php:323
+#: includes/i18n-catalog.php:325
 msgid "Additional fallback provider through OpenRouter. Useful when you want one key that can route to several model vendors."
 msgstr ""
 
-#: includes/i18n-catalog.php:324
+#: includes/i18n-catalog.php:326
 msgid "Paste your OpenRouter API key. It is stored like the other keys and can be used as backup or the first provider."
 msgstr ""
 
-#: includes/i18n-catalog.php:325
+#: includes/i18n-catalog.php:327
 msgid "Stops the current progressive translation job and clears pending language statuses. Already saved translations remain untouched."
 msgstr ""
 
-#: includes/i18n-catalog.php:326
+#: includes/i18n-catalog.php:328
 msgid "OpenAI API key"
 msgstr ""
 
-#: includes/i18n-catalog.php:327
+#: includes/i18n-catalog.php:329
 msgid "Gemini API key"
 msgstr ""
 
-#: includes/i18n-catalog.php:328
+#: includes/i18n-catalog.php:330
 msgid "DeepSeek API key"
 msgstr ""
 
-#: includes/i18n-catalog.php:329
+#: includes/i18n-catalog.php:331
 msgid "OpenRouter API key"
 msgstr ""
 
-#: includes/i18n-catalog.php:330
+#: includes/i18n-catalog.php:332
 msgid "(untitled)"
 msgstr ""
 
 #. translators: %d: Number of detected Polylang strings.
-#: includes/i18n-catalog.php:332
+#: includes/i18n-catalog.php:334
 #, php-format
 msgid "%d strings detected."
 msgstr ""
 
 #. translators: 1: Image alternative text. 2: Image caption.
-#: includes/i18n-catalog.php:334
+#: includes/i18n-catalog.php:336
 #, php-format
 msgid "ALT: %1$s | Caption: %2$s"
 msgstr ""
 
-#: includes/i18n-catalog.php:335
+#: includes/i18n-catalog.php:337
 msgid "Missing OpenAI API key."
 msgstr ""
 
-#: includes/i18n-catalog.php:336
+#: includes/i18n-catalog.php:338
 msgid "Missing Gemini API key."
 msgstr ""
 
-#: includes/i18n-catalog.php:337
+#: includes/i18n-catalog.php:339
 msgid "Missing DeepSeek API key."
 msgstr ""
 
-#: includes/i18n-catalog.php:338
+#: includes/i18n-catalog.php:340
 msgid "Missing OpenRouter API key."
 msgstr ""
 
-#: includes/i18n-catalog.php:339
+#: includes/i18n-catalog.php:341
 msgid "WordPress AI Client returned a response that LinguaRank AI could not read as text."
 msgstr ""
 
-#: includes/i18n-catalog.php:340
+#: includes/i18n-catalog.php:342
 msgid "WordPress AI Client is unavailable. Use WordPress 7.0+ with a configured AI connector, or choose a direct fallback provider."
 msgstr ""
 
-#: includes/i18n-catalog.php:341
+#: includes/i18n-catalog.php:343
 msgid "No configured WordPress AI Client connector supports text generation."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:343
+#: includes/i18n-catalog.php:345
 #, php-format
 msgid "Gemini API failed for all configured models. %s"
 msgstr ""
 
-#: includes/i18n-catalog.php:344
+#: includes/i18n-catalog.php:346
 msgid "OpenAI API returned invalid structured JSON."
 msgstr ""
 
-#: includes/i18n-catalog.php:345
+#: includes/i18n-catalog.php:347
 msgid "OpenAI API returned invalid JSON."
 msgstr ""
 
-#: includes/i18n-catalog.php:346
+#: includes/i18n-catalog.php:348
 msgid "OpenAI API response did not contain output_text."
 msgstr ""
 
-#: includes/i18n-catalog.php:347
+#: includes/i18n-catalog.php:349
 msgid "DeepSeek API response did not contain message content."
 msgstr ""
 
-#: includes/i18n-catalog.php:348
+#: includes/i18n-catalog.php:350
 msgid "OpenRouter API response did not contain message content."
 msgstr ""
 
-#: includes/i18n-catalog.php:349
+#: includes/i18n-catalog.php:351
 msgid "empty translation"
 msgstr ""
 
-#: includes/i18n-catalog.php:350
+#: includes/i18n-catalog.php:352
 msgid "Gutenberg comment signature changed"
 msgstr ""
 
-#: includes/i18n-catalog.php:351
+#: includes/i18n-catalog.php:353
 msgid "block tree changed"
 msgstr ""
 
-#: includes/i18n-catalog.php:352
+#: includes/i18n-catalog.php:354
 msgid "protected text tokens changed"
 msgstr ""
 
-#: includes/i18n-catalog.php:353
+#: includes/i18n-catalog.php:355
 msgid "HTML tag order changed"
 msgstr ""
 
-#: includes/i18n-catalog.php:354
+#: includes/i18n-catalog.php:356
 msgid "HTML attribute set changed"
 msgstr ""
 
-#: includes/i18n-catalog.php:355
+#: includes/i18n-catalog.php:357
 msgid "protected HTML attributes changed"
 msgstr ""
 
-#: includes/i18n-catalog.php:356
+#: includes/i18n-catalog.php:358
 msgid "Queue"
 msgstr ""
 
-#: includes/i18n-catalog.php:357
+#: includes/i18n-catalog.php:359
 msgid "Review"
 msgstr ""
 
-#: includes/i18n-catalog.php:358
+#: includes/i18n-catalog.php:360
 msgid "SEO Audit"
 msgstr ""
 
-#: includes/i18n-catalog.php:359
+#: includes/i18n-catalog.php:361
 msgid "Glossary"
 msgstr ""
 
-#: includes/i18n-catalog.php:360
+#: includes/i18n-catalog.php:362
 msgid "Media"
 msgstr ""
 
-#: includes/i18n-catalog.php:361
+#: includes/i18n-catalog.php:363
 msgid "Strings"
 msgstr ""
 
-#: includes/i18n-catalog.php:362
+#: includes/i18n-catalog.php:364
 msgid "Setup Guide"
 msgstr ""
 
-#: includes/i18n-catalog.php:363
+#: includes/i18n-catalog.php:365
 msgid "The shortest path to a clean first translation."
 msgstr ""
 
-#: includes/i18n-catalog.php:364
+#: includes/i18n-catalog.php:366
 msgid "Add at least one AI key."
 msgstr ""
 
-#: includes/i18n-catalog.php:365
+#: includes/i18n-catalog.php:367
 msgid "Enable Polylang languages."
 msgstr ""
 
-#: includes/i18n-catalog.php:366
+#: includes/i18n-catalog.php:368
 msgid "Choose content types and translate a page."
 msgstr ""
 
-#: includes/i18n-catalog.php:367
+#: includes/i18n-catalog.php:369
 msgid "Open Review and approve the result."
 msgstr ""
 
-#: includes/i18n-catalog.php:368
+#: includes/i18n-catalog.php:370
 msgid "Bulk Translation Queue"
 msgstr ""
 
-#: includes/i18n-catalog.php:369
+#: includes/i18n-catalog.php:371
 msgid "Run many pages one by one without clicking each page manually."
 msgstr ""
 
-#: includes/i18n-catalog.php:370
+#: includes/i18n-catalog.php:372
 msgid "Select all visible"
 msgstr ""
 
-#: includes/i18n-catalog.php:371
+#: includes/i18n-catalog.php:373
 msgid "Translate checked"
 msgstr ""
 
-#: includes/i18n-catalog.php:372
+#: includes/i18n-catalog.php:374
 msgid "Retry checked errors"
 msgstr ""
 
-#: includes/i18n-catalog.php:373
+#: includes/i18n-catalog.php:375
 msgid "Pause bulk run"
 msgstr ""
 
-#: includes/i18n-catalog.php:374
+#: includes/i18n-catalog.php:376
 msgid "Resume bulk run"
 msgstr ""
 
-#: includes/i18n-catalog.php:375
+#: includes/i18n-catalog.php:377
 msgid "Select at least one row first."
 msgstr ""
 
-#: includes/i18n-catalog.php:376
+#: includes/i18n-catalog.php:378
 msgid "Bulk queue finished."
 msgstr ""
 
-#: includes/i18n-catalog.php:377
+#: includes/i18n-catalog.php:379
 msgid "Idle"
 msgstr ""
 
-#: includes/i18n-catalog.php:378
+#: includes/i18n-catalog.php:380
 msgid "Running"
 msgstr ""
 
-#: includes/i18n-catalog.php:379
+#: includes/i18n-catalog.php:381
 msgid "Done"
 msgstr ""
 
-#: includes/i18n-catalog.php:380
+#: includes/i18n-catalog.php:382
 msgid "Translation Review"
 msgstr ""
 
-#: includes/i18n-catalog.php:381
+#: includes/i18n-catalog.php:383
 msgid "Approve completed versions or send them back for retranslation."
 msgstr ""
 
-#: includes/i18n-catalog.php:382
+#: includes/i18n-catalog.php:384
 msgid "needs review"
 msgstr ""
 
-#: includes/i18n-catalog.php:383
+#: includes/i18n-catalog.php:385
 msgid "approved"
 msgstr ""
 
-#: includes/i18n-catalog.php:384
+#: includes/i18n-catalog.php:386
 msgid "needs work"
 msgstr ""
 
-#: includes/i18n-catalog.php:385
+#: includes/i18n-catalog.php:387
 msgid "Approve"
 msgstr ""
 
-#: includes/i18n-catalog.php:386
+#: includes/i18n-catalog.php:388
 msgid "Needs work"
 msgstr ""
 
-#: includes/i18n-catalog.php:387
+#: includes/i18n-catalog.php:389
 msgid "Review status saved."
 msgstr ""
 
-#: includes/i18n-catalog.php:388
+#: includes/i18n-catalog.php:390
 msgid "Visual Frontend Review"
 msgstr ""
 
-#: includes/i18n-catalog.php:389
+#: includes/i18n-catalog.php:391
 msgid "Open source and translated pages in real page view without adding buttons to visitors."
 msgstr ""
 
-#: includes/i18n-catalog.php:390
+#: includes/i18n-catalog.php:392
 msgid "Open source"
 msgstr ""
 
-#: includes/i18n-catalog.php:391
+#: includes/i18n-catalog.php:393
 msgid "Open translation"
 msgstr ""
 
-#: includes/i18n-catalog.php:392
+#: includes/i18n-catalog.php:394
 msgid "Multilingual SEO Audit"
 msgstr ""
 
-#: includes/i18n-catalog.php:393
+#: includes/i18n-catalog.php:395
 msgid "Checks titles, descriptions, slugs, hreflang links, internal links, and translated SEO fields."
 msgstr ""
 
-#: includes/i18n-catalog.php:394
-msgid "No SEO issues found in visible content."
-msgstr ""
-
-#. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:396
-#, php-format
-msgid "%s: SEO title is missing."
+msgid "No SEO issues found in visible content."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:398
 #, php-format
-msgid "%s: meta description is missing."
+msgid "%s: SEO title is missing."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:400
 #, php-format
-msgid "%s: translated slug is identical to source slug."
+msgid "%s: meta description is missing."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:402
 #, php-format
-msgid "%s: meta description is very short."
+msgid "%s: translated slug is identical to source slug."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
 #: includes/i18n-catalog.php:404
 #, php-format
+msgid "%s: meta description is very short."
+msgstr ""
+
+#. translators: Placeholder values are supplied by LinguaRank AI at runtime.
+#: includes/i18n-catalog.php:406
+#, php-format
 msgid "%s: internal links still point to source-language posts when translations exist."
 msgstr ""
 
-#: includes/i18n-catalog.php:405
+#: includes/i18n-catalog.php:407
 msgid "Media Text Helper"
 msgstr ""
 
-#: includes/i18n-catalog.php:406
+#: includes/i18n-catalog.php:408
 msgid "Images are reused, but alt/title/caption text is checked so you know what should be localized manually."
 msgstr ""
 
-#: includes/i18n-catalog.php:407
+#: includes/i18n-catalog.php:409
 msgid "No attached/featured media text found in visible content."
 msgstr ""
 
-#: includes/i18n-catalog.php:408
+#: includes/i18n-catalog.php:410
 msgid "Image files stay the same. LinguaRank does not generate heavy translated image files automatically."
 msgstr ""
 
-#: includes/i18n-catalog.php:409
+#: includes/i18n-catalog.php:411
 msgid "Polylang Strings"
 msgstr ""
 
-#: includes/i18n-catalog.php:410
+#: includes/i18n-catalog.php:412
 msgid "Translate registered Polylang strings when Polylang exposes its string table in admin."
 msgstr ""
 
-#: includes/i18n-catalog.php:411
+#: includes/i18n-catalog.php:413
 msgid "Translate missing strings"
 msgstr ""
 
-#: includes/i18n-catalog.php:412
+#: includes/i18n-catalog.php:414
 msgid "Open Polylang strings"
 msgstr ""
 
-#: includes/i18n-catalog.php:413
+#: includes/i18n-catalog.php:415
 msgid "Polylang string API is not available on this screen."
 msgstr ""
 
 #. translators: Placeholder values are supplied by LinguaRank AI at runtime.
-#: includes/i18n-catalog.php:415
+#: includes/i18n-catalog.php:417
 #, php-format
 msgid "Polylang strings translated: %d."
 msgstr ""
 
-#: includes/i18n-catalog.php:416
+#: includes/i18n-catalog.php:418
 msgid "Provider Benchmark"
 msgstr ""
 
-#: includes/i18n-catalog.php:417
+#: includes/i18n-catalog.php:419
 msgid "Send a tiny test to each saved provider and compare availability and response time."
 msgstr ""
 
-#: includes/i18n-catalog.php:418
+#: includes/i18n-catalog.php:420
 msgid "Run benchmark"
 msgstr ""
 
-#: includes/i18n-catalog.php:419
+#: includes/i18n-catalog.php:421
 msgid "Provider benchmark finished."
 msgstr ""
 
-#: includes/i18n-catalog.php:420
+#: includes/i18n-catalog.php:422
 msgid "Restore snapshot"
 msgstr ""
 
-#: includes/i18n-catalog.php:421
+#: includes/i18n-catalog.php:423
 msgid "Latest translation snapshot restored."
 msgstr ""
 
-#: includes/i18n-catalog.php:422
+#: includes/i18n-catalog.php:424
 msgid "No snapshot is available for this translation."
 msgstr ""
 
-#: includes/i18n-catalog.php:423
+#: includes/i18n-catalog.php:425
 msgid "Translated post status"
 msgstr ""
 
-#: includes/i18n-catalog.php:424
+#: includes/i18n-catalog.php:426
 msgid "Same as source"
 msgstr ""
 
-#: includes/i18n-catalog.php:425
+#: includes/i18n-catalog.php:427
 msgid "Draft"
 msgstr ""
 
-#: includes/i18n-catalog.php:426
+#: includes/i18n-catalog.php:428
 msgid "Pending review"
 msgstr ""
 
-#: includes/i18n-catalog.php:427
+#: includes/i18n-catalog.php:429
 msgid "Private"
 msgstr ""
 
-#: includes/i18n-catalog.php:428
+#: includes/i18n-catalog.php:430
 msgid "Require review after translation"
 msgstr ""
 
-#: includes/i18n-catalog.php:429
+#: includes/i18n-catalog.php:431
 msgid "Check media alt/caption text"
 msgstr ""
 
-#: includes/i18n-catalog.php:430
+#: includes/i18n-catalog.php:432
 msgid "Copy WooCommerce product data safely"
 msgstr ""
 
-#: includes/i18n-catalog.php:431
+#: includes/i18n-catalog.php:433
 msgid "Allow Polylang string translation"
 msgstr ""
 
-#: includes/i18n-catalog.php:432
+#: includes/i18n-catalog.php:434
 msgid "Mark translations for review after glossary changes"
 msgstr ""
 
-#: includes/i18n-catalog.php:433
+#: includes/i18n-catalog.php:435
 msgid "Advanced translation coverage"
 msgstr ""
 
-#: includes/i18n-catalog.php:434
+#: includes/i18n-catalog.php:436
 msgid "Use other saved providers if the selected provider fails"
 msgstr ""
 
-#: includes/i18n-catalog.php:435
+#: includes/i18n-catalog.php:437
 msgid "OpenAI Model"
 msgstr ""
 
-#: includes/i18n-catalog.php:436
+#: includes/i18n-catalog.php:438
 msgid "Gemini Model"
 msgstr ""
 
-#: includes/i18n-catalog.php:437
+#: includes/i18n-catalog.php:439
 msgid "Gemini Endpoint Base"
 msgstr ""
 
-#: includes/i18n-catalog.php:438
+#: includes/i18n-catalog.php:440
 msgid "DeepSeek Model"
 msgstr ""
 
-#: includes/i18n-catalog.php:439
+#: includes/i18n-catalog.php:441
 msgid "DeepSeek Endpoint"
 msgstr ""
 
-#: includes/i18n-catalog.php:440
+#: includes/i18n-catalog.php:442
 msgid "Additional Languages"
 msgstr ""
 
-#: includes/i18n-catalog.php:441
+#: includes/i18n-catalog.php:443
 msgid "Post Types"
 msgstr ""
 
-#: includes/i18n-catalog.php:442
+#: includes/i18n-catalog.php:444
 msgid "API Timeout, sec"
 msgstr ""
 
-#: includes/i18n-catalog.php:443
+#: includes/i18n-catalog.php:445
 msgid "Max Output Tokens"
 msgstr ""
 
-#: includes/i18n-catalog.php:444
+#: includes/i18n-catalog.php:446
 msgid "Blocks Per Request"
 msgstr ""
 
-#: includes/i18n-catalog.php:445
+#: includes/i18n-catalog.php:447
 msgid "Translate automatically after publish or update"
 msgstr ""
 
-#: includes/i18n-catalog.php:446
+#: includes/i18n-catalog.php:448
 msgid "Glossary And Term Rules"
 msgstr ""
 
-#: includes/i18n-catalog.php:447
+#: includes/i18n-catalog.php:449
 msgid "Progress"
 msgstr ""
 
-#: includes/i18n-catalog.php:448
+#: includes/i18n-catalog.php:450
 msgid "Translation Mode"
 msgstr ""
 
-#: includes/i18n-catalog.php:449
+#: includes/i18n-catalog.php:451
 msgid "Translate synced patterns"
 msgstr ""
 
-#: includes/i18n-catalog.php:450
+#: includes/i18n-catalog.php:452
 msgid "Localize internal links"
 msgstr ""
 
-#: includes/i18n-catalog.php:451
+#: includes/i18n-catalog.php:453
 msgid "Translate taxonomy terms"
 msgstr ""
 
-#: includes/i18n-catalog.php:452
+#: includes/i18n-catalog.php:454
 msgid "Strict provider hosts"
 msgstr ""
 
-#: includes/i18n-catalog.php:453
+#: includes/i18n-catalog.php:455
 msgid "Translate selected custom fields"
 msgstr ""
 
-#: includes/i18n-catalog.php:454
+#: includes/i18n-catalog.php:456
 msgid "Custom field keys"
 msgstr ""
 
-#: includes/i18n-catalog.php:455
+#: includes/i18n-catalog.php:457
 msgid "Glossary Preset"
 msgstr ""
 
-#: includes/i18n-catalog.php:456
+#: includes/i18n-catalog.php:458
 msgid "Usage And API Diagnostics"
 msgstr ""
 
-#: includes/i18n-catalog.php:457
+#: includes/i18n-catalog.php:459
 msgid "OpenRouter Model"
 msgstr ""
 
-#: includes/i18n-catalog.php:458
+#: includes/i18n-catalog.php:460
 msgid "OpenRouter Endpoint"
 msgstr ""

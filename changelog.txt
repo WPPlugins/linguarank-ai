@@ -1,5 +1,12 @@
 LinguaRank AI changelog
 
+= 1.1.0 =
+* Added automatic translation for ACF blocks stored in Gutenberg comment JSON.
+* Added ACF API integration for text, textarea, WYSIWYG, repeater, group, flexible content, clone, and link fields.
+* Added a safe legacy post-meta fallback for ACF field/reference pairs.
+* Preserved URLs, media and relationship IDs, field references, layout selectors, and other technical values.
+* Fixed Gutenberg validation when ACF block attributes contain WYSIWYG HTML.
+
 = 1.0.0 =
 * Initial public release for WordPress.org.
 * Added one-button AI translation for Polylang posts, pages, and configured public post types.

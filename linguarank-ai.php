@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: LinguaRank AI
- * Description: AI translation and SEO localization by Irbis for Polylang, Gutenberg, provider fallback, and configurable languages.
- * Version: 1.0.0
+ * Description: AI translation and SEO localization for Polylang, Gutenberg, and ACF, with provider fallback.
+ * Version: 1.1.0
  * Author: irbiscss
  * Author URI: https://profiles.wordpress.org/irbiscss/
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LINGUARANK_AI_VERSION', '1.0.0');
+define('LINGUARANK_AI_VERSION', '1.1.0');
 define('LINGUARANK_AI_PLUGIN_FILE', __FILE__);
 define('LINGUARANK_AI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LINGUARANK_AI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -34,12 +34,13 @@ final class LinguaRank_AI_Plugin {
     const DIAGNOSTICS_KEY = 'linguarank_ai_api_diagnostics';
     const JOB_META_KEY = '_linguarank_ai_translation_job_state';
     const QA_META_KEY = '_linguarank_ai_quality_report';
-    const MEMORY_PROMPT_VERSION = '2026-07-23-v10';
+    const MEMORY_PROMPT_VERSION = '2026-08-01-v11';
 
     private static $instance = null;
     private $options = array();
     private $rendering_translation = false;
     private $provider_failures = array();
+    private $acf_field_cache = array();
 
     public static function instance() {
         if (self::$instance === null) {
@@ -131,6 +132,7 @@ final class LinguaRank_AI_Plugin {
             'batch_size' => 10,
             'translation_mode' => 'full',
             'translation_memory' => '1',
+            'translate_acf' => '1',
             'translate_custom_meta' => '0',
             'custom_meta_keys_text' => '',
             'translate_media_meta' => '1',
@@ -619,6 +621,7 @@ final class LinguaRank_AI_Plugin {
         $options['batch_size'] = min(20, max(1, absint($options['batch_size'] ?? 10)));
         $options['translation_mode'] = $this->sanitize_translation_mode($options['translation_mode'] ?? 'full');
         $options['translation_memory'] = !empty($options['translation_memory']) ? '1' : '0';
+        $options['translate_acf'] = !empty($options['translate_acf']) ? '1' : '0';
         $options['translate_custom_meta'] = !empty($options['translate_custom_meta']) ? '1' : '0';
         $options['custom_meta_keys_text'] = LinguaRank_AI_Modules::normalize_meta_keys_text($options['custom_meta_keys_text'] ?? '');
         $options['translate_media_meta'] = !empty($options['translate_media_meta']) ? '1' : '0';
@@ -900,6 +903,7 @@ final class LinguaRank_AI_Plugin {
             'batch_size' => min(20, max(1, absint($input['batch_size'] ?? 10))),
             'translation_mode' => $this->sanitize_translation_mode($input['translation_mode'] ?? 'full'),
             'translation_memory' => !empty($input['translation_memory']) ? '1' : '0',
+            'translate_acf' => !empty($input['translate_acf']) ? '1' : '0',
             'translate_custom_meta' => !empty($input['translate_custom_meta']) ? '1' : '0',
             'custom_meta_keys_text' => LinguaRank_AI_Modules::normalize_meta_keys_text($input['custom_meta_keys_text'] ?? ''),
             'translate_media_meta' => !empty($input['translate_media_meta']) ? '1' : '0',
@@ -2155,6 +2159,7 @@ final class LinguaRank_AI_Plugin {
                 'localize_internal_links' => 'Localize internal links',
                 'translate_taxonomy_terms' => 'Translate taxonomy terms',
                 'strict_provider_hosts' => 'Strict provider hosts',
+                'translate_acf' => 'Translate ACF fields and blocks automatically',
                 'translate_custom_meta' => 'Translate selected custom fields',
                 'custom_meta_keys' => 'Custom field keys',
                 'custom_meta_keys_note' => 'One meta key per line. Use only text fields, for example ACF subtitles, FAQ answers, intro text, or legal notes.',
@@ -2309,6 +2314,7 @@ final class LinguaRank_AI_Plugin {
                 'localize_internal_links' => 'Локализовать внутренние ссылки',
                 'translate_taxonomy_terms' => 'Переводить категории и теги',
                 'strict_provider_hosts' => 'Строгие хосты провайдеров',
+                'translate_acf' => 'Автоматически переводить ACF-поля и блоки',
                 'translate_custom_meta' => 'Переводить выбранные custom fields',
                 'custom_meta_keys' => 'Ключи custom fields',
                 'custom_meta_keys_note' => 'Один meta key на строку. Добавляйте только текстовые поля: ACF subtitle, FAQ, intro, legal notes.',
@@ -2489,6 +2495,7 @@ final class LinguaRank_AI_Plugin {
                 'localize_internal_links' => 'Локалізувати внутрішні посилання',
                 'translate_taxonomy_terms' => 'Перекладати категорії та теги',
                 'strict_provider_hosts' => 'Суворі хости провайдерів',
+                'translate_acf' => 'Автоматично перекладати ACF-поля та блоки',
                 'translate_custom_meta' => 'Перекладати вибрані custom fields',
                 'custom_meta_keys' => 'Ключі custom fields',
                 'custom_meta_keys_note' => 'Один meta key на рядок. Додавайте лише текстові поля: ACF subtitle, FAQ, intro, legal notes.',
@@ -2756,6 +2763,7 @@ final class LinguaRank_AI_Plugin {
                 'localize_internal_links' => 'Internal links in translated content are replaced with links to the corresponding Polylang translation when that translation exists.',
                 'translate_taxonomy_terms' => 'Categories, tags, and public taxonomy terms are translated and linked in Polylang when a translated term does not already exist.',
                 'strict_provider_hosts' => 'Blocks API requests to anything except official OpenAI, Gemini, and DeepSeek hosts. Disable only for a trusted proxy endpoint.',
+                'translate_acf' => 'Detects ACF field types automatically. Text, textarea, WYSIWYG, repeater, group, flexible content, and link labels are translated; URLs, media, IDs, field keys, and layout values stay unchanged.',
                 'translate_custom_meta' => 'Enables translation for the meta keys listed below. This is useful for ACF text fields and custom SEO/text fields.',
                 'custom_meta_keys' => 'Write exact post meta keys, one per line. Do not include IDs, colors, layout settings, image fields, or technical flags.',
                 'glossary_preset' => 'Adds a compact built-in rule set to the AI prompt. Your custom glossary is still included too.',
@@ -2780,6 +2788,7 @@ final class LinguaRank_AI_Plugin {
                 'localize_internal_links' => 'Внутренние ссылки в переводе будут заменяться на ссылки соответствующих Polylang-переводов, если они уже существуют.',
                 'translate_taxonomy_terms' => 'Категории, теги и публичные таксономии будут переводиться и связываться в Polylang, если перевода термина еще нет.',
                 'strict_provider_hosts' => 'Блокирует API-запросы ко всем хостам, кроме официальных OpenAI, Gemini и DeepSeek. Отключайте только для доверенного прокси-адреса.',
+                'translate_acf' => 'Автоматически определяет типы полей ACF. Переводит text, textarea, WYSIWYG, repeater, group, flexible content и подписи ссылок; URL, медиа, ID, ключи полей и настройки макета не меняет.',
                 'translate_custom_meta' => 'Включает перевод мета-ключей из списка ниже. Полезно для текстовых ACF-полей и кастомных SEO/текстовых полей.',
                 'custom_meta_keys' => 'Укажите точные мета-ключи записи, по одному на строку. Не добавляйте ID, цвета, настройки макета, изображения и технические флаги.',
                 'glossary_preset' => 'Добавляет короткий встроенный набор правил в AI-промпт. Ваш глоссарий ниже тоже используется.',
@@ -2804,6 +2813,7 @@ final class LinguaRank_AI_Plugin {
                 'localize_internal_links' => 'Внутрішні посилання в перекладі замінюються на посилання відповідних Polylang-перекладів, якщо вони вже існують.',
                 'translate_taxonomy_terms' => 'Категорії, теги й публічні таксономії перекладаються та зв’язуються в Polylang, якщо перекладу терміна ще немає.',
                 'strict_provider_hosts' => 'Блокує API-запити до всіх хостів, крім офіційних OpenAI, Gemini і DeepSeek. Вимикайте лише для довіреної проксі-адреси.',
+                'translate_acf' => 'Автоматично визначає типи полів ACF. Перекладає text, textarea, WYSIWYG, repeater, group, flexible content і підписи посилань; URL, медіа, ID, ключі полів та налаштування макета не змінює.',
                 'translate_custom_meta' => 'Вмикає переклад мета-ключів зі списку нижче. Корисно для текстових ACF-полів і кастомних SEO/текстових полів.',
                 'custom_meta_keys' => 'Вкажіть точні мета-ключі запису, по одному на рядок. Не додавайте ID, кольори, налаштування макета, зображення й технічні прапорці.',
                 'glossary_preset' => 'Додає короткий вбудований набір правил в AI-промпт. Ваш глосарій нижче теж використовується.',
@@ -3795,6 +3805,10 @@ final class LinguaRank_AI_Plugin {
                             <label class="linguarank-ai-toggle">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[strict_provider_hosts]" value="1" <?php checked($this->option('strict_provider_hosts'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('strict_provider_hosts')); ?> <?php echo wp_kses($this->admin_help('strict_provider_hosts'), $this->allowed_admin_html()); ?></span>
+                            </label>
+                            <label class="linguarank-ai-toggle linguarank-ai-wide-field">
+                                <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_acf]" value="1" <?php checked($this->option('translate_acf', '1'), '1'); ?>>
+                                <span><?php echo esc_html($this->t('translate_acf')); ?> <?php echo wp_kses($this->admin_help('translate_acf'), $this->allowed_admin_html()); ?></span>
                             </label>
                             <label class="linguarank-ai-toggle linguarank-ai-wide-field">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_custom_meta]" value="1" <?php checked($this->option('translate_custom_meta'), '1'); ?>>
@@ -4869,7 +4883,7 @@ final class LinguaRank_AI_Plugin {
             $current['seo'] = $mode === 'content'
                 ? $this->fallback_seo_payload($title, $excerpt, $language)
                 : $this->adapt_seo($post, $source_language, $language, $title, $excerpt, $content);
-            $current['stage'] = ($mode !== 'seo' && $this->option('translate_custom_meta') === '1' && $this->custom_meta_keys()) ? 'custom_fields' : 'save';
+            $current['stage'] = ($mode !== 'seo' && $this->has_translatable_custom_fields($post_id)) ? 'custom_fields' : 'save';
             $state['current'] = $current;
             $this->set_job_progress($post_id, $state, $language, $current['stage'], 0.86, $current['stage'] === 'custom_fields' ? $this->t('translate_custom_fields', array($language_name)) : $this->t('save_polylang', array($language_name)));
             return;
@@ -5079,7 +5093,7 @@ final class LinguaRank_AI_Plugin {
                     throw new RuntimeException('Gutenberg translation assembled incomplete content.');
                 }
 
-                $this->set_gutenberg_inner_content_fragment($blocks, $fragment['block_path'], $fragment['content_index'], $translated[$id]);
+                $this->set_gutenberg_fragment_value($blocks, $fragment, $translated[$id]);
             }
 
             $translated_content = $this->serialize_gutenberg_blocks($blocks);
@@ -5186,7 +5200,7 @@ final class LinguaRank_AI_Plugin {
         $hash = $this->source_hash($post);
         $mode = $this->option('translation_mode', 'full');
         $steps_per_language = $mode === 'seo' ? 3 : 5;
-        if ($mode !== 'seo' && $this->option('translate_custom_meta') === '1' && $this->custom_meta_keys()) {
+        if ($mode !== 'seo' && $this->has_translatable_custom_fields($post_id)) {
             $steps_per_language++;
         }
         $total_steps = max(1, count($target_languages) * $steps_per_language);
@@ -5237,7 +5251,7 @@ final class LinguaRank_AI_Plugin {
                 $progress_step++;
 
                 $custom_meta = array();
-                if ($mode !== 'seo' && $this->option('translate_custom_meta') === '1' && $this->custom_meta_keys()) {
+                if ($mode !== 'seo' && $this->has_translatable_custom_fields($post_id)) {
                     $this->set_translation_progress($post_id, floor(($progress_step / $total_steps) * 100), $this->t('translate_custom_fields', array($language_name)), $language, 'custom-fields');
                     $custom_meta = $this->translate_custom_meta_values($post_id, $source_language, $language);
                     $progress_step++;
@@ -5512,7 +5526,7 @@ final class LinguaRank_AI_Plugin {
         return array_values(array_unique($keys));
     }
 
-    private function custom_meta_source_values($post_id) {
+    private function manual_custom_meta_source_values($post_id) {
         $values = array();
         foreach ($this->custom_meta_keys() as $meta_key) {
             $raw_values = get_post_meta($post_id, $meta_key, false);
@@ -5524,11 +5538,363 @@ final class LinguaRank_AI_Plugin {
         return $values;
     }
 
-    private function translate_custom_meta_values($post_id, $source_language, $language) {
-        $translated = array();
-        foreach ($this->custom_meta_source_values($post_id) as $meta_key => $value) {
-            $translated[$meta_key] = $this->translate_custom_meta_value($value, $source_language, $language, 'custom field ' . $meta_key);
+    private function acf_field_definition($selector) {
+        $selector = is_string($selector) ? trim($selector) : '';
+        if ($selector === '') {
+            return array();
         }
+        if (array_key_exists($selector, $this->acf_field_cache)) {
+            return $this->acf_field_cache[$selector];
+        }
+
+        $field = array();
+        if (function_exists('acf_get_field')) {
+            $candidate = acf_get_field($selector);
+            if (is_array($candidate)) {
+                $field = $candidate;
+            }
+        }
+        if (!$field && function_exists('get_field_object')) {
+            $candidate = get_field_object($selector, false, false, false);
+            if (is_array($candidate)) {
+                $field = $candidate;
+            }
+        }
+
+        $this->acf_field_cache[$selector] = $field;
+        return $field;
+    }
+
+    private function acf_child_field_definition($field, $key, $container) {
+        if (!is_array($field) || !$field) {
+            return array();
+        }
+
+        $type = strtolower((string) ($field['type'] ?? ''));
+        if (is_int($key) || ctype_digit((string) $key)) {
+            if ($type === 'repeater') {
+                return array('type' => 'group', 'sub_fields' => $field['sub_fields'] ?? array());
+            }
+            if ($type === 'flexible_content') {
+                $layout_name = is_array($container) ? (string) ($container['acf_fc_layout'] ?? '') : '';
+                foreach ((array) ($field['layouts'] ?? array()) as $layout) {
+                    if (is_array($layout) && ($layout_name === '' || (string) ($layout['name'] ?? '') === $layout_name)) {
+                        return array('type' => 'group', 'sub_fields' => $layout['sub_fields'] ?? array());
+                    }
+                }
+            }
+        }
+
+        $sub_fields = (array) ($field['sub_fields'] ?? array());
+        if ($type === 'flexible_content' && is_array($container)) {
+            $layout_name = (string) ($container['acf_fc_layout'] ?? '');
+            foreach ((array) ($field['layouts'] ?? array()) as $layout) {
+                if (is_array($layout) && (string) ($layout['name'] ?? '') === $layout_name) {
+                    $sub_fields = (array) ($layout['sub_fields'] ?? array());
+                    break;
+                }
+            }
+        }
+
+        foreach ($sub_fields as $sub_field) {
+            if (!is_array($sub_field)) {
+                continue;
+            }
+            if ((string) ($sub_field['name'] ?? '') === (string) $key || (string) ($sub_field['key'] ?? '') === (string) $key) {
+                return $sub_field;
+            }
+        }
+
+        return array();
+    }
+
+    private function acf_value_is_service_string($value) {
+        $value = trim((string) $value);
+        if ($value === '' || !$this->has_translatable_text($value)) {
+            return true;
+        }
+        if (preg_match('~^(?:https?:|mailto:|tel:|//|/|#)~i', $value) || is_email($value)) {
+            return true;
+        }
+        if (preg_match('/^(?:field|group)_[A-Za-z0-9]+$/', $value)
+            || preg_match('/^#[A-Fa-f0-9]{3,8}$/', $value)
+            || preg_match('/^[A-Za-z0-9_-]+\.(?:avif|gif|jpe?g|png|svg|webp|pdf|docx?|xlsx?|zip)$/i', $value)
+            || preg_match('/^[A-Za-z0-9_-]{20,}$/', $value)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private function should_translate_acf_value($key, $value, $field = array()) {
+        if (!is_string($value) || $this->acf_value_is_service_string($value)) {
+            return false;
+        }
+
+        $type = strtolower((string) ($field['type'] ?? ''));
+        if (in_array($type, array('text', 'textarea', 'wysiwyg'), true)) {
+            return true;
+        }
+        if ($type !== '') {
+            return false;
+        }
+
+        $key = strtolower((string) $key);
+        if ($key === '' || strpos($key, '_') === 0) {
+            return false;
+        }
+        if (preg_match('/(?:^|_)(?:id|ids|url|uri|href|src|link|icon|image|images|file|files|target|rel|class|classes|anchor|style|color|colour|background|layout|slug|date|time|email|phone|width|height|size)(?:_|$)/', $key)) {
+            return false;
+        }
+
+        return (bool) preg_match('/(?:^|_)(?:title|subtitle|headline|heading|subheading|text|content|copy|description|summary|excerpt|caption|label|question|answer|name|button_text|cta_text)(?:_|$)/', $key);
+    }
+
+    private function collect_acf_value_fragments($value, $value_path, $field, &$fragments, $base = array()) {
+        $key = $value_path ? (string) end($value_path) : '';
+        if (is_string($value)) {
+            if ($this->should_translate_acf_value($key, $value, $field)) {
+                $fragments[] = array_merge($base, array(
+                    'value_path' => array_values($value_path),
+                    'content' => $value,
+                ));
+            }
+            return;
+        }
+        if (!is_array($value)) {
+            return;
+        }
+
+        $type = strtolower((string) ($field['type'] ?? ''));
+        if (in_array($type, array(
+            'image', 'file', 'gallery', 'url', 'email', 'number', 'range', 'true_false',
+            'select', 'checkbox', 'radio', 'button_group', 'date_picker', 'date_time_picker',
+            'time_picker', 'color_picker', 'google_map', 'post_object', 'relationship',
+            'taxonomy', 'user', 'password', 'tab', 'accordion', 'message', 'oembed',
+        ), true)) {
+            return;
+        }
+
+        if ($type === 'link') {
+            if (isset($value['title']) && is_string($value['title'])) {
+                $this->collect_acf_value_fragments(
+                    $value['title'],
+                    array_merge($value_path, array('title')),
+                    array('type' => 'text'),
+                    $fragments,
+                    $base
+                );
+            }
+            return;
+        }
+
+        foreach ($value as $child_key => $child_value) {
+            if ((string) $child_key === 'acf_fc_layout' || strpos((string) $child_key, '_') === 0) {
+                continue;
+            }
+            $child_field = $this->acf_child_field_definition($field, $child_key, is_array($child_value) ? $child_value : $value);
+            $this->collect_acf_value_fragments(
+                $child_value,
+                array_merge($value_path, array($child_key)),
+                $child_field,
+                $fragments,
+                $base
+            );
+        }
+    }
+
+    private function set_nested_array_value(&$values, $path, $value) {
+        if (!is_array($values) || !is_array($path) || !$path) {
+            return false;
+        }
+
+        $current =& $values;
+        $last = count($path) - 1;
+        foreach ($path as $index => $key) {
+            if ($index === $last) {
+                if (!array_key_exists($key, $current)) {
+                    return false;
+                }
+                $current[$key] = $value;
+                return true;
+            }
+            if (!isset($current[$key]) || !is_array($current[$key])) {
+                return false;
+            }
+            $current =& $current[$key];
+        }
+
+        return false;
+    }
+
+    private function acf_field_source_objects($post_id) {
+        if ($this->option('translate_acf', '1') !== '1' || !function_exists('get_field_objects')) {
+            return array();
+        }
+
+        $objects = get_field_objects($post_id, false, true, false);
+        if (!is_array($objects)) {
+            return array();
+        }
+
+        $fields = array();
+        foreach ($objects as $name => $field) {
+            if (!is_array($field) || !array_key_exists('value', $field)) {
+                continue;
+            }
+            $selector = (string) ($field['key'] ?? $name);
+            if ($selector === '') {
+                continue;
+            }
+            $field['name'] = (string) ($field['name'] ?? $name);
+            $fields[$selector] = $field;
+        }
+
+        return $fields;
+    }
+
+    private function acf_legacy_meta_source_values($post_id) {
+        if ($this->option('translate_acf', '1') !== '1') {
+            return array();
+        }
+
+        $all_meta = get_post_meta($post_id);
+        $values = array();
+        foreach ((array) $all_meta as $meta_key => $raw_values) {
+            if ($meta_key === '' || strpos($meta_key, '_') === 0) {
+                continue;
+            }
+            $reference_key = '_' . $meta_key;
+            $reference_values = $all_meta[$reference_key] ?? array();
+            $reference = $reference_values ? maybe_unserialize($reference_values[0]) : '';
+            if (!is_string($reference) || strpos($reference, 'field_') !== 0) {
+                continue;
+            }
+
+            $values[$meta_key] = count($raw_values) === 1 ? maybe_unserialize($raw_values[0]) : array_map('maybe_unserialize', $raw_values);
+            $values[$reference_key] = $reference;
+        }
+
+        return $values;
+    }
+
+    private function acf_source_values($post_id) {
+        $fields = $this->acf_field_source_objects($post_id);
+        if ($fields) {
+            $values = array();
+            foreach ($fields as $selector => $field) {
+                $values[$selector] = array(
+                    'name' => (string) ($field['name'] ?? ''),
+                    'value' => $field['value'],
+                );
+            }
+            return array('fields' => $values);
+        }
+
+        $legacy = $this->acf_legacy_meta_source_values($post_id);
+        return $legacy ? array('legacy_meta' => $legacy) : array();
+    }
+
+    private function custom_meta_source_values($post_id) {
+        $values = array();
+        if ($this->option('translate_custom_meta') === '1') {
+            $manual = $this->manual_custom_meta_source_values($post_id);
+            if ($manual) {
+                $values['manual'] = $manual;
+            }
+        }
+        $acf = $this->acf_source_values($post_id);
+        if ($acf) {
+            $values['acf'] = $acf;
+        }
+
+        return $values;
+    }
+
+    private function has_translatable_custom_fields($post_id) {
+        if ($this->option('translate_custom_meta') === '1' && $this->custom_meta_keys() && $this->manual_custom_meta_source_values($post_id)) {
+            return true;
+        }
+
+        if ($this->option('translate_acf', '1') !== '1') {
+            return false;
+        }
+
+        $fields = $this->acf_field_source_objects($post_id);
+        if ($fields) {
+            return true;
+        }
+
+        $legacy = $this->acf_legacy_meta_source_values($post_id);
+        return (bool) $legacy;
+    }
+
+    private function translate_custom_meta_values($post_id, $source_language, $language) {
+        $translated = array(
+            '__linguarank_ai_manual_meta' => array(),
+            '__linguarank_ai_acf_fields' => array(),
+            '__linguarank_ai_acf_meta' => array(),
+        );
+
+        if ($this->option('translate_custom_meta') === '1') {
+            foreach ($this->manual_custom_meta_source_values($post_id) as $meta_key => $value) {
+                $translated['__linguarank_ai_manual_meta'][$meta_key] = $this->translate_custom_meta_value($value, $source_language, $language, 'custom field ' . $meta_key);
+            }
+        }
+
+        if ($this->option('translate_acf', '1') !== '1') {
+            return $translated;
+        }
+
+        $field_objects = $this->acf_field_source_objects($post_id);
+        if ($field_objects) {
+            $values = array();
+            $fragments = array();
+            foreach ($field_objects as $selector => $field) {
+                $values[$selector] = $field['value'];
+                $this->collect_acf_value_fragments($field['value'], array($selector), $field, $fragments, array('kind' => 'acf_field_value'));
+            }
+
+            $source_fragments = array();
+            foreach ($fragments as $id => $fragment) {
+                $source_fragments[$id] = $fragment['content'];
+            }
+            $translations = $source_fragments ? $this->translate_gutenberg_fragment_map($source_fragments, $source_language, $language) : array();
+            foreach ($translations as $id => $value) {
+                if (isset($fragments[$id])) {
+                    $this->set_nested_array_value($values, $fragments[$id]['value_path'], $value);
+                }
+            }
+
+            foreach ($field_objects as $selector => $field) {
+                $translated['__linguarank_ai_acf_fields'][$selector] = array(
+                    'name' => (string) ($field['name'] ?? ''),
+                    'value' => $values[$selector],
+                );
+            }
+            return $translated;
+        }
+
+        $legacy = $this->acf_legacy_meta_source_values($post_id);
+        $fragments = array();
+        foreach ($legacy as $meta_key => $value) {
+            if (strpos((string) $meta_key, '_') === 0) {
+                continue;
+            }
+            $field = $this->acf_field_definition($legacy['_' . $meta_key] ?? $meta_key);
+            $this->collect_acf_value_fragments($value, array($meta_key), $field, $fragments, array('kind' => 'acf_legacy_meta'));
+        }
+        $source_fragments = array();
+        foreach ($fragments as $id => $fragment) {
+            $source_fragments[$id] = $fragment['content'];
+        }
+        $translations = $source_fragments ? $this->translate_gutenberg_fragment_map($source_fragments, $source_language, $language) : array();
+        foreach ($translations as $id => $value) {
+            if (isset($fragments[$id])) {
+                $this->set_nested_array_value($legacy, $fragments[$id]['value_path'], $value);
+            }
+        }
+        $translated['__linguarank_ai_acf_meta'] = $legacy;
 
         return $translated;
     }
@@ -5810,12 +6176,44 @@ final class LinguaRank_AI_Plugin {
             update_post_meta($translation_post_id, '_uas_seo_slug', $seo['url']);
         }
 
-        foreach ((array) $custom_meta as $meta_key => $value) {
+        $manual_meta = (array) ($custom_meta['__linguarank_ai_manual_meta'] ?? $custom_meta);
+        foreach ($manual_meta as $meta_key => $value) {
+            if (strpos((string) $meta_key, '__linguarank_ai_') === 0) {
+                continue;
+            }
             $meta_key = sanitize_key($meta_key) === $meta_key ? $meta_key : preg_replace('/[^A-Za-z0-9_\-:]/', '', (string) $meta_key);
             if ($meta_key === '' || strpos($meta_key, '_linguarank_ai_') === 0) {
                 continue;
             }
 
+            update_post_meta($translation_post_id, $meta_key, $value);
+        }
+
+        foreach ((array) ($custom_meta['__linguarank_ai_acf_fields'] ?? array()) as $selector => $field_data) {
+            if (!is_array($field_data) || !array_key_exists('value', $field_data)) {
+                continue;
+            }
+            $selector = sanitize_key((string) $selector);
+            $field_name = sanitize_key((string) ($field_data['name'] ?? ''));
+            if ($selector === '') {
+                continue;
+            }
+
+            if (function_exists('update_field')) {
+                update_field($selector, $field_data['value'], $translation_post_id);
+            } elseif ($field_name !== '') {
+                update_post_meta($translation_post_id, $field_name, $field_data['value']);
+                if (strpos($selector, 'field_') === 0) {
+                    update_post_meta($translation_post_id, '_' . $field_name, $selector);
+                }
+            }
+        }
+
+        foreach ((array) ($custom_meta['__linguarank_ai_acf_meta'] ?? array()) as $meta_key => $value) {
+            $meta_key = preg_replace('/[^A-Za-z0-9_\-:]/', '', (string) $meta_key);
+            if ($meta_key === '' || strpos($meta_key, '_linguarank_ai_') === 0) {
+                continue;
+            }
             update_post_meta($translation_post_id, $meta_key, $value);
         }
 
@@ -6027,7 +6425,7 @@ final class LinguaRank_AI_Plugin {
                 continue;
             }
 
-            $this->set_gutenberg_inner_content_fragment($blocks, $fragments[$id]['block_path'], $fragments[$id]['content_index'], $translated_fragment);
+            $this->set_gutenberg_fragment_value($blocks, $fragments[$id], $translated_fragment);
         }
 
         $translated_content = $this->serialize_gutenberg_blocks($blocks);
@@ -6289,6 +6687,13 @@ final class LinguaRank_AI_Plugin {
                 $this->collect_gutenberg_inner_content_fragments($block['innerBlocks'], $current_path, $fragments);
             }
 
+            if ($this->option('translate_acf', '1') === '1' && $this->is_acf_block($block)) {
+                $data = $block['attrs']['data'] ?? array();
+                if (is_array($data)) {
+                    $this->collect_acf_block_data_fragments($data, $current_path, $fragments);
+                }
+            }
+
             if (empty($block['innerContent']) || !is_array($block['innerContent'])) {
                 continue;
             }
@@ -6299,11 +6704,41 @@ final class LinguaRank_AI_Plugin {
                 }
 
                 $fragments[] = array(
+                    'kind' => 'inner_content',
                     'block_path' => $current_path,
                     'content_index' => (int) $content_index,
                     'content' => $part,
                 );
             }
+        }
+    }
+
+    private function is_acf_block($block) {
+        $block_name = strtolower((string) ($block['blockName'] ?? ''));
+        $attribute_name = strtolower((string) ($block['attrs']['name'] ?? ''));
+
+        return strpos($block_name, 'acf/') === 0 || strpos($attribute_name, 'acf/') === 0;
+    }
+
+    private function collect_acf_block_data_fragments($data, $block_path, &$fragments) {
+        foreach ($data as $key => $value) {
+            $key = (string) $key;
+            if ($key === '' || strpos($key, '_') === 0) {
+                continue;
+            }
+
+            $selector = isset($data['_' . $key]) && is_string($data['_' . $key]) ? $data['_' . $key] : $key;
+            $field = $this->acf_field_definition($selector);
+            $this->collect_acf_value_fragments(
+                $value,
+                array($key),
+                $field,
+                $fragments,
+                array(
+                    'kind' => 'acf_block_data',
+                    'block_path' => $block_path,
+                )
+            );
         }
     }
 
@@ -6339,6 +6774,44 @@ final class LinguaRank_AI_Plugin {
                 return;
             }
 
+            $current =& $current[$block_index]['innerBlocks'];
+        }
+    }
+
+    private function set_gutenberg_fragment_value(&$blocks, $fragment, $value) {
+        if (($fragment['kind'] ?? 'inner_content') === 'inner_content') {
+            $this->set_gutenberg_inner_content_fragment(
+                $blocks,
+                $fragment['block_path'] ?? array(),
+                absint($fragment['content_index'] ?? 0),
+                $value
+            );
+            return;
+        }
+
+        if (($fragment['kind'] ?? '') !== 'acf_block_data') {
+            return;
+        }
+
+        $current =& $blocks;
+        $block_path = isset($fragment['block_path']) && is_array($fragment['block_path']) ? $fragment['block_path'] : array();
+        $last = count($block_path) - 1;
+        foreach ($block_path as $depth => $block_index) {
+            if (!isset($current[$block_index])) {
+                return;
+            }
+
+            if ($depth === $last) {
+                if (!isset($current[$block_index]['attrs']['data']) || !is_array($current[$block_index]['attrs']['data'])) {
+                    return;
+                }
+                $this->set_nested_array_value($current[$block_index]['attrs']['data'], $fragment['value_path'] ?? array(), $value);
+                return;
+            }
+
+            if (!isset($current[$block_index]['innerBlocks']) || !is_array($current[$block_index]['innerBlocks'])) {
+                return;
+            }
             $current =& $current[$block_index]['innerBlocks'];
         }
     }
@@ -8086,7 +8559,7 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function gutenberg_comment_signature($html) {
-        preg_match_all('/<!--\s*(\/?)wp:([a-z0-9\-\/]+)(?:\s+[^>]*)?-->/i', (string) $html, $matches, PREG_SET_ORDER);
+        preg_match_all('/<!--\s*(\/?)wp:([a-z0-9\-\/]+)\b[\s\S]*?-->/i', (string) $html, $matches, PREG_SET_ORDER);
         $signature = array();
         foreach ($matches as $match) {
             $signature[] = ($match[1] ? '/' : '') . strtolower($match[2]);
@@ -8096,6 +8569,7 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function html_tag_signature($html) {
+        $html = $this->strip_gutenberg_comment_like_tokens($html);
         preg_match_all('/<\/?\s*([a-z][a-z0-9:-]*)\b/i', (string) $html, $matches, PREG_SET_ORDER);
         $signature = array();
         foreach ($matches as $match) {
@@ -8106,6 +8580,7 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function html_attribute_name_signature($html) {
+        $html = $this->strip_gutenberg_comment_like_tokens($html);
         preg_match_all('/<\s*(?!\/|!)([a-z][a-z0-9:-]*)([^<>]*?)>/i', (string) $html, $tags, PREG_SET_ORDER);
         $signature = array();
 
@@ -8145,6 +8620,7 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function html_protected_attribute_signature($html) {
+        $html = $this->strip_gutenberg_comment_like_tokens($html);
         preg_match_all('/<\s*(?!\/|!)([a-z][a-z0-9:-]*)([^<>]*?)>/i', (string) $html, $tags, PREG_SET_ORDER);
         $signature = array();
 
