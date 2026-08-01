@@ -1,0 +1,132 @@
+=== LinguaRank AI ===
+Contributors: irbiscss
+Tags: translation, multilingual, polylang, ai, seo
+Requires at least: 7.0
+Tested up to: 7.0
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Translate Polylang posts, Gutenberg blocks, and SEO fields with WordPress AI Client or a supported AI provider.
+
+== Description ==
+
+LinguaRank AI helps WordPress administrators create translated versions of posts, pages, and supported public post types.
+
+The plugin is made for sites that already use Polylang. Choose a source item, select the target languages, and start the translation. LinguaRank AI creates a separate WordPress item for each language and connects it to the original through Polylang.
+
+The source can be written in any language configured in Polylang. It does not have to be Ukrainian, Russian, English, or Polish.
+
+LinguaRank AI works only in the WordPress admin area. It does not add a public language switcher or change the language buttons on your site. Polylang remains responsible for front-end language switching and language relationships.
+
+= What can be translated =
+
+* Post titles, excerpts, and readable text inside Gutenberg blocks.
+* URL slugs and supported SEO titles, descriptions, keywords, and social fields.
+* Selected categories, tags, reusable blocks, internal links, and text-based custom fields.
+* Registered Polylang strings when they are available in the current WordPress setup.
+
+The plugin recognizes Yoast SEO fields and common metadata used by Rank Math, AIOSEO, SEOPress, and UAS SEO. Unsupported technical values, IDs, layout settings, and binary data are left unchanged.
+
+= One click for large pages =
+
+Large Gutenberg pages are split into smaller translation batches. The plugin processes those batches in sequence, checks the block structure, and saves the completed language version as one translation job. You do not need to click the translation button for every part of the page.
+
+Progress and the current stage are shown in the editor and in the LinguaRank AI dashboard.
+
+= AI providers =
+
+WordPress AI Client is the recommended option on WordPress 7.0 and newer. It uses the provider configured under WordPress Settings > Connectors, so LinguaRank AI does not need to store that provider's key.
+
+You can also connect OpenAI, Google Gemini, DeepSeek, or OpenRouter directly. The first provider and the fallback order can be selected in the plugin settings. Direct provider keys can be entered in the admin area or defined as constants in `wp-config.php`.
+
+= Translation tools =
+
+* A glossary for names, abbreviations, legal terms, and project-specific wording.
+* Translation memory for repeated text fragments.
+* A queue for translating several items one after another.
+* Quality checks for Gutenberg structure, SEO fields, slugs, and source-language text.
+* Review statuses and snapshots before an existing generated translation is replaced.
+* A Clear Translations action that removes generated translations without deleting the source item.
+
+Images are reused instead of duplicated. Text stored in image alt text or captions can be translated, but LinguaRank AI does not edit text that is part of the image itself.
+
+AI translation can contain mistakes. Review important legal, financial, medical, or business content before publishing or relying on it.
+
+== Requirements ==
+
+* WordPress 7.0 or newer.
+* PHP 7.4 or newer.
+* Polylang installed and configured with the required languages.
+* A configured WordPress AI Client connector or at least one direct provider API key.
+
+Yoast SEO and other recognized SEO fields are optional. The translation workflow still works when an SEO plugin is not installed.
+
+== External Services ==
+
+LinguaRank AI does not run its own translation service. When an administrator starts a translation or enables automatic translation, the plugin sends the required text to the configured AI provider.
+
+Depending on the selected settings, the request may include post content, titles, excerpts, selected SEO metadata, taxonomy or custom-field text, glossary instructions, and the target language. Images and other binary files are not sent for translation.
+
+Requests can be sent through WordPress AI Client or directly to one of these services:
+
+* OpenAI: https://openai.com/policies/terms-of-use/ and https://openai.com/policies/privacy-policy/
+* Google Gemini: https://ai.google.dev/terms and https://policies.google.com/privacy
+* DeepSeek: https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html and https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html
+* OpenRouter: https://openrouter.ai/terms and https://openrouter.ai/privacy
+
+No translation request is sent until an administrator configures a provider and starts a translation or enables automatic translation. LinguaRank AI does not load remote JavaScript, CSS, tracking pixels, advertisements, license checks, or plugin updates from these providers.
+
+Direct API keys are stored in the current WordPress database and are excluded from settings exports. When OpenSSL is available, saved keys are encrypted before storage. Keys managed by WordPress AI Client remain under WordPress Settings > Connectors.
+
+== Installation ==
+
+1. Install and configure Polylang.
+2. Add the languages you want to use in Polylang.
+3. Install and activate LinguaRank AI.
+4. Open LinguaRank AI in the WordPress admin menu.
+5. Configure WordPress AI Client or add a direct provider API key.
+6. Choose the target languages and content types, then save the settings.
+7. Open a post or page and click the translation button, or use Quick Translate in the plugin dashboard.
+
+== Frequently Asked Questions ==
+
+= Does the source need to use a specific language? =
+
+No. Any language configured in Polylang can be the source language. The source language is skipped when target translations are created.
+
+= Does the plugin work without Polylang? =
+
+No. Polylang provides the language definitions and connects the translated WordPress items.
+
+= Can it translate a long Gutenberg landing page? =
+
+Yes. Long pages are processed in smaller batches during one translation job. Gutenberg comments, block names, nesting, classes, IDs, links, and layout data are preserved and checked before saving.
+
+= Will it change or duplicate my images? =
+
+No. Translated pages reuse the original media files. You can replace an image manually if it contains language-specific text.
+
+= Is the glossary actually used? =
+
+Yes. Non-empty glossary rules are included in translation prompts for content, titles, excerpts, supported SEO fields, and selected custom fields.
+
+= What does Clear Translations remove? =
+
+It deletes translated posts or pages generated for the selected source item and clears their LinguaRank AI status data. It does not delete the source item.
+
+= Where are direct API keys stored? =
+
+They are stored in the current WordPress database and are never included in the plugin files or settings export. Leaving a saved key field empty does not erase the existing key.
+
+== Privacy ==
+
+Translation requires sending selected site text to the AI provider chosen by the administrator. The provider's terms, privacy policy, account settings, and billing rules apply to that request.
+
+LinguaRank AI does not collect analytics, create an external LinguaRank account, or send data to a separate service operated by the plugin author.
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial public release.

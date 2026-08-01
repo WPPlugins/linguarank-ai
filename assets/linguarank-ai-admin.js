@@ -1,0 +1,625 @@
+(function ($) {
+    'use strict';
+
+    function messageFromResponse(response) {
+        if (response && response.data && response.data.message) {
+            return response.data.message;
+        }
+
+        return LinguaRankAIAdmin.strings.failed;
+    }
+
+    function setResult(postId, text, isError) {
+        var $targets = $('[data-linguarank-ai-result-for="' + postId + '"]');
+        if (!$targets.length) {
+            $targets = $('[data-linguarank-ai-global-result]');
+        }
+
+        $targets
+            .text(text)
+            .toggleClass('is-error', !!isError)
+            .toggleClass('is-ok', !isError && !!text);
+    }
+
+    function escapeHtml(text) {
+        return String(text || '').replace(/[&<>"']/g, function (character) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[character];
+        });
+    }
+
+    function setButtonBusy($button, busy) {
+        if (!$button.data('defaultText')) {
+            $button.data('defaultText', $button.text());
+        }
+
+        $button
+            .prop('disabled', busy)
+            .toggleClass('is-busy', busy)
+            .text(busy ? LinguaRankAIAdmin.strings.working : $button.data('defaultText'));
+    }
+
+    function updateStatuses(postId, html) {
+        if (!html) {
+            return;
+        }
+
+        $('[data-linguarank-ai-status-shell="' + postId + '"]').html(html);
+    }
+
+    function updateProgress(postId, html) {
+        if (!html) {
+            return;
+        }
+
+        $('[data-linguarank-ai-progress-for="' + postId + '"]').html(html);
+        $('[data-linguarank-ai-progress-global]').html(html);
+    }
+
+    function updateQuality(postId, html) {
+        if (typeof html === 'undefined') {
+            return;
+        }
+
+        $('[data-linguarank-ai-qa-for="' + postId + '"]').html(html || '');
+    }
+
+    function startProgressPolling(postId) {
+        var stopped = false;
+
+        function poll() {
+            if (stopped) {
+                return;
+            }
+
+            $.ajax({
+                method: 'POST',
+                url: LinguaRankAIAdmin.ajaxUrl,
+                dataType: 'json',
+                data: {
+                    action: 'linguarank_ai_get_translation_progress',
+                    nonce: LinguaRankAIAdmin.nonce,
+                    post_id: postId
+                }
+            }).done(function (response) {
+                if (!response || !response.success) {
+                    return;
+                }
+
+                updateStatuses(postId, response.data.statusesHtml);
+                updateProgress(postId, response.data.progressHtml);
+                updateQuality(postId, response.data.qaHtml);
+
+                if (response.data.progress && response.data.progress.done) {
+                    stopped = true;
+                }
+            });
+        }
+
+        poll();
+        var timer = window.setInterval(function () {
+            if (stopped) {
+                window.clearInterval(timer);
+                return;
+            }
+            poll();
+        }, 1800);
+
+        return function () {
+            stopped = true;
+            window.clearInterval(timer);
+        };
+    }
+
+    function processTranslationJob(postId, $button, stopPolling, callback) {
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: {
+                action: 'linguarank_ai_process_translation_job',
+                nonce: LinguaRankAIAdmin.nonce,
+                post_id: postId
+            }
+        }).done(function (response) {
+            if (!response || !response.success) {
+                setResult(postId, messageFromResponse(response), true);
+                if (stopPolling) {
+                    stopPolling();
+                }
+                setButtonBusy($button, false);
+                if (callback) { callback(false); }
+                return;
+            }
+
+            updateStatuses(postId, response.data.statusesHtml);
+            updateProgress(postId, response.data.progressHtml);
+            updateQuality(postId, response.data.qaHtml);
+
+            if (response.data.done || !response.data.jobRunning) {
+                setResult(postId, response.data.message || LinguaRankAIAdmin.strings.done, false);
+                if (stopPolling) {
+                    stopPolling();
+                }
+                setButtonBusy($button, false);
+                if (callback) { callback(true); }
+                return;
+            }
+
+            window.setTimeout(function () {
+                processTranslationJob(postId, $button, stopPolling, callback);
+            }, 450);
+        }).fail(function (xhr) {
+            setResult(postId, messageFromResponse(xhr.responseJSON || null), true);
+            if (stopPolling) {
+                stopPolling();
+            }
+            setButtonBusy($button, false);
+            if (callback) { callback(false); }
+        });
+    }
+
+    function runAction(postId, action, $button, callback) {
+        if (!postId) {
+            setResult(postId || 'global', LinguaRankAIAdmin.strings.failed, true);
+            return;
+        }
+
+        setButtonBusy($button, true);
+        setResult(postId, '', false);
+        var isTranslationAction = action === 'linguarank_ai_generate_post_translations' || action === 'linguarank_ai_retry_failed_translations';
+        var stopPolling = isTranslationAction ? startProgressPolling(postId) : null;
+        var handedOffToJob = false;
+
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: {
+                action: action,
+                nonce: LinguaRankAIAdmin.nonce,
+                post_id: postId
+            }
+        }).done(function (response) {
+            if (!response || !response.success) {
+                setResult(postId, messageFromResponse(response), true);
+                return;
+            }
+
+            updateStatuses(postId, response.data.statusesHtml);
+            updateProgress(postId, response.data.progressHtml);
+            updateQuality(postId, response.data.qaHtml);
+
+            if (isTranslationAction && response.data.jobRunning && !response.data.done) {
+                handedOffToJob = true;
+                setResult(postId, response.data.message || LinguaRankAIAdmin.strings.working, false);
+                processTranslationJob(postId, $button, stopPolling, callback);
+                return;
+            }
+
+            setResult(postId, response.data.message || LinguaRankAIAdmin.strings.done, false);
+            if (callback) { callback(true); }
+        }).fail(function (xhr) {
+            var response = xhr.responseJSON || null;
+            setResult(postId, messageFromResponse(response), true);
+            if (callback) { callback(false); }
+        }).always(function () {
+            if (handedOffToJob) {
+                return;
+            }
+            if (stopPolling) {
+                stopPolling();
+            }
+            setButtonBusy($button, false);
+        });
+    }
+
+
+
+    var bulkState = {
+        paused: false,
+        running: false,
+        queue: [],
+        action: ''
+    };
+
+    function selectedBulkPostIds() {
+        var ids = [];
+        $('[data-linguarank-ai-bulk-post]:checked').each(function () {
+            var id = parseInt($(this).val(), 10);
+            if (id && ids.indexOf(id) === -1) {
+                ids.push(id);
+            }
+        });
+        return ids;
+    }
+
+    function updateBulkState(text) {
+        $('[data-linguarank-ai-bulk-state]').text(text || '');
+    }
+
+    function runNextBulkItem($button) {
+        if (!bulkState.running) {
+            setButtonBusy($button, false);
+            return;
+        }
+        if (bulkState.paused) {
+            updateBulkState(LinguaRankAIAdmin.strings.queueStatusRunning + ' / paused');
+            setButtonBusy($button, false);
+            return;
+        }
+        if (!bulkState.queue.length) {
+            bulkState.running = false;
+            updateBulkState(LinguaRankAIAdmin.strings.bulkQueueDone || LinguaRankAIAdmin.strings.done);
+            setButtonBusy($button, false);
+            return;
+        }
+        var postId = bulkState.queue.shift();
+        updateBulkState((LinguaRankAIAdmin.strings.queueStatusRunning || 'Running') + ': #' + postId + ' (' + bulkState.queue.length + ')');
+        runAction(postId, bulkState.action, $button, function () {
+            window.setTimeout(function () {
+                runNextBulkItem($button);
+            }, 450);
+        });
+    }
+
+    function ajaxSimpleAction(action, data, $button, targetSelector, htmlKey) {
+        setButtonBusy($button, true);
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: $.extend({ action: action, nonce: LinguaRankAIAdmin.nonce }, data || {})
+        }).done(function (response) {
+            if (!response || !response.success) {
+                $(targetSelector).html('<div class="linguarank-ai-ajax-result is-error">' + escapeHtml(messageFromResponse(response)) + '</div>');
+                return;
+            }
+            if (htmlKey && response.data && response.data[htmlKey]) {
+                $(targetSelector).html(response.data[htmlKey]);
+            } else {
+                $(targetSelector).html('<div class="linguarank-ai-ajax-result is-ok">' + escapeHtml(response.data.message || LinguaRankAIAdmin.strings.done) + '</div>');
+            }
+        }).fail(function (xhr) {
+            $(targetSelector).html('<div class="linguarank-ai-ajax-result is-error">' + escapeHtml(messageFromResponse(xhr.responseJSON || null)) + '</div>');
+        }).always(function () {
+            setButtonBusy($button, false);
+        });
+    }
+
+    function runMemoryClear($button) {
+        setButtonBusy($button, true);
+        $('[data-linguarank-ai-memory-result]').text('').removeClass('is-ok is-error');
+
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: {
+                action: 'linguarank_ai_clear_translation_memory',
+                nonce: LinguaRankAIAdmin.nonce
+            }
+        }).done(function (response) {
+            if (!response || !response.success) {
+                $('[data-linguarank-ai-memory-result]')
+                    .text(messageFromResponse(response))
+                    .addClass('is-error')
+                    .removeClass('is-ok');
+                return;
+            }
+
+            $('[data-linguarank-ai-memory-count]').text(LinguaRankAIAdmin.strings.memoryFragments || '0');
+            $('[data-linguarank-ai-memory-result]')
+                .text(response.data.message || LinguaRankAIAdmin.strings.cleared)
+                .addClass('is-ok')
+                .removeClass('is-error');
+        }).fail(function (xhr) {
+            $('[data-linguarank-ai-memory-result]')
+                .text(messageFromResponse(xhr.responseJSON || null))
+                .addClass('is-error')
+                .removeClass('is-ok');
+        }).always(function () {
+            setButtonBusy($button, false);
+        });
+    }
+
+    function runOpenAITest($button) {
+        setButtonBusy($button, true);
+        $button.text(LinguaRankAIAdmin.strings.testing);
+        $('[data-linguarank-ai-memory-result]').text('').removeClass('is-ok is-error');
+
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: {
+                action: 'linguarank_ai_test_openai_connection',
+                nonce: LinguaRankAIAdmin.nonce
+            }
+        }).done(function (response) {
+            if (!response || !response.success) {
+                $('[data-linguarank-ai-memory-result]')
+                    .text(messageFromResponse(response))
+                    .addClass('is-error')
+                    .removeClass('is-ok');
+                return;
+            }
+
+            $('[data-linguarank-ai-memory-result]')
+                .text(response.data.message || LinguaRankAIAdmin.strings.chainReady)
+                .addClass('is-ok')
+                .removeClass('is-error');
+        }).fail(function (xhr) {
+            $('[data-linguarank-ai-memory-result]')
+                .text(messageFromResponse(xhr.responseJSON || null))
+                .addClass('is-error')
+                .removeClass('is-ok');
+        }).always(function () {
+            setButtonBusy($button, false);
+        });
+    }
+
+    function runHealthCheck($button) {
+        setButtonBusy($button, true);
+        $button.text(LinguaRankAIAdmin.strings.healthChecking || LinguaRankAIAdmin.strings.testing);
+
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: {
+                action: 'linguarank_ai_run_health_check',
+                nonce: LinguaRankAIAdmin.nonce
+            }
+        }).done(function (response) {
+            if (!response || !response.success) {
+                $('[data-linguarank-ai-health-output]').html('<div class="linguarank-ai-ajax-result is-error">' + escapeHtml(messageFromResponse(response)) + '</div>');
+                return;
+            }
+
+            $('[data-linguarank-ai-health-output]').html(response.data.healthHtml || '');
+        }).fail(function (xhr) {
+            $('[data-linguarank-ai-health-output]').html('<div class="linguarank-ai-ajax-result is-error">' + escapeHtml(messageFromResponse(xhr.responseJSON || null)) + '</div>');
+        }).always(function () {
+            setButtonBusy($button, false);
+        });
+    }
+
+    function activateDashboardTab(tab) {
+        tab = tab || 'overview';
+
+        var $target = $('[data-linguarank-ai-tab-panel="' + tab + '"]');
+        if (!$target.length) {
+            tab = 'overview';
+            $target = $('[data-linguarank-ai-tab-panel="overview"]');
+        }
+
+        $('[data-linguarank-ai-tab]').toggleClass('is-active', false).attr('aria-current', 'false');
+        $('[data-linguarank-ai-tab="' + tab + '"]').toggleClass('is-active', true).attr('aria-current', 'page');
+
+        $('[data-linguarank-ai-tab-panel]').prop('hidden', true).removeClass('is-active');
+        $target.prop('hidden', false).addClass('is-active');
+    }
+
+    function tabFromHash() {
+        var hash = String(window.location.hash || '').replace(/^#linguarank-ai-/, '').replace(/^#/, '');
+        return hash || 'overview';
+    }
+
+    function filterLanguagePicker($input) {
+        var query = String($input.val() || '').toLowerCase().trim();
+        var $picker = $input.closest('.linguarank-ai-language-picker');
+        var visibleCount = 0;
+
+        $picker.find('[data-linguarank-ai-language-card]').each(function () {
+            var $card = $(this);
+            var matches = !query || String($card.data('linguarank-ai-search') || '').indexOf(query) !== -1;
+            $card.toggle(matches);
+            if (matches) {
+                visibleCount += 1;
+            }
+        });
+
+        $picker.find('[data-linguarank-ai-language-empty]').prop('hidden', visibleCount > 0);
+    }
+
+    $(function () {
+        activateDashboardTab(tabFromHash());
+        $('[data-linguarank-ai-language-search]').each(function () {
+            filterLanguagePicker($(this));
+        });
+    });
+
+    $(window).on('hashchange', function () {
+        activateDashboardTab(tabFromHash());
+    });
+
+    $(document).on('click', '[data-linguarank-ai-tab]', function (event) {
+        event.preventDefault();
+        var tab = $(this).data('linguarank-ai-tab') || 'overview';
+        activateDashboardTab(tab);
+        if (history.pushState) {
+            history.pushState(null, '', '#linguarank-ai-' + tab);
+        } else {
+            window.location.hash = 'linguarank-ai-' + tab;
+        }
+    });
+
+    $(document).on('input', '[data-linguarank-ai-language-search]', function () {
+        filterLanguagePicker($(this));
+    });
+
+    $(document).on('change', '[data-linguarank-ai-language-card] input[type="checkbox"]', function () {
+        $(this).closest('[data-linguarank-ai-language-card]').toggleClass('is-selected', this.checked);
+    });
+
+    $(document).on('click', '.linguarank-ai-run-translate', function (event) {
+        event.preventDefault();
+        if ($(this).hasClass('is-busy')) {
+            return;
+        }
+        runAction($(this).data('post-id'), 'linguarank_ai_generate_post_translations', $(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-retry-errors', function (event) {
+        event.preventDefault();
+        if ($(this).hasClass('is-busy')) {
+            return;
+        }
+        runAction($(this).data('post-id'), 'linguarank_ai_retry_failed_translations', $(this));
+    });
+
+
+    $(document).on('click', '.linguarank-ai-clear-translations', function (event) {
+        event.preventDefault();
+        if ($(this).hasClass('is-busy')) {
+            return;
+        }
+        if (LinguaRankAIAdmin.strings.confirmDeleteTranslations && !window.confirm(LinguaRankAIAdmin.strings.confirmDeleteTranslations)) {
+            return;
+        }
+        runAction($(this).data('post-id'), 'linguarank_ai_clear_post_translations', $(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-cancel-job', function (event) {
+        event.preventDefault();
+        if ($(this).hasClass('is-busy')) {
+            return;
+        }
+        runAction($(this).data('post-id'), 'linguarank_ai_cancel_translation_job', $(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-run-selected', function () {
+        if ($(this).hasClass('is-busy')) {
+            return;
+        }
+
+        var postId = $('#linguarank_ai_quick_post').val();
+        if (!postId) {
+            $('[data-linguarank-ai-global-result]')
+                .text(LinguaRankAIAdmin.strings.choosePost)
+                .addClass('is-error')
+                .removeClass('is-ok');
+            return;
+        }
+
+        runAction(postId, 'linguarank_ai_generate_post_translations', $(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-clear-memory', function () {
+        if ($(this).hasClass('is-busy')) {
+            return;
+        }
+
+        runMemoryClear($(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-test-openai', function () {
+        if ($(this).hasClass('is-busy')) {
+            return;
+        }
+
+        runOpenAITest($(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-health-check', function () {
+        if ($(this).hasClass('is-busy')) {
+            return;
+        }
+
+        runHealthCheck($(this));
+    });
+
+
+    $(document).on('change', '[data-linguarank-ai-select-visible]', function () {
+        var checked = this.checked;
+        $(this).closest('.linguarank-ai-tab-panel, .linguarank-ai-panel, table').find('[data-linguarank-ai-bulk-post]').prop('checked', checked);
+    });
+
+    $(document).on('click', '.linguarank-ai-run-bulk', function (event) {
+        event.preventDefault();
+        if (bulkState.running) {
+            return;
+        }
+        var ids = selectedBulkPostIds();
+        if (!ids.length) {
+            updateBulkState(LinguaRankAIAdmin.strings.bulkQueueEmpty || LinguaRankAIAdmin.strings.choosePost);
+            return;
+        }
+        bulkState.queue = ids.slice(0);
+        bulkState.action = $(this).data('linguarank-ai-bulk-action') || 'linguarank_ai_generate_post_translations';
+        bulkState.paused = false;
+        bulkState.running = true;
+        runNextBulkItem($(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-bulk-pause', function (event) {
+        event.preventDefault();
+        bulkState.paused = true;
+    });
+
+    $(document).on('click', '.linguarank-ai-bulk-resume', function (event) {
+        event.preventDefault();
+        if (!bulkState.running || !bulkState.paused) {
+            return;
+        }
+        bulkState.paused = false;
+        runNextBulkItem($(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-review-action', function (event) {
+        event.preventDefault();
+        var $button = $(this);
+        var $status = $button.closest('.linguarank-ai-review-card').find('[data-linguarank-ai-review-status]');
+        setButtonBusy($button, true);
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: {
+                action: $button.data('review-action'),
+                nonce: LinguaRankAIAdmin.nonce,
+                post_id: $button.data('post-id'),
+                language: $button.data('language')
+            }
+        }).done(function (response) {
+            if (!response || !response.success) {
+                $status.text(messageFromResponse(response));
+                return;
+            }
+            var label = response.data.statusLabel || response.data.message || LinguaRankAIAdmin.strings.reviewSaved;
+            var className = $button.data('review-action') === 'linguarank_ai_approve_translation_review' ? 'is-approved' : 'is-needs_work';
+            $status.removeClass('is-needs_review is-approved is-needs_work').addClass(className).text(label);
+            if (response.data.statusesHtml) {
+                updateStatuses($button.data('post-id'), response.data.statusesHtml);
+            }
+        }).fail(function (xhr) {
+            $status.text(messageFromResponse(xhr.responseJSON || null));
+        }).always(function () {
+            setButtonBusy($button, false);
+        });
+    });
+
+    $(document).on('click', '.linguarank-ai-restore-snapshot', function (event) {
+        event.preventDefault();
+        ajaxSimpleAction('linguarank_ai_restore_translation_snapshot', {
+            translation_id: $(this).data('translation-id')
+        }, $(this), $(this).closest('.linguarank-ai-review-card').find('[data-linguarank-ai-review-status]'), null);
+    });
+
+    $(document).on('click', '.linguarank-ai-run-benchmark', function (event) {
+        event.preventDefault();
+        ajaxSimpleAction('linguarank_ai_benchmark_providers', {}, $(this), '[data-linguarank-ai-benchmark-output]', 'benchmarkHtml');
+    });
+
+    $(document).on('click', '.linguarank-ai-translate-strings', function (event) {
+        event.preventDefault();
+        ajaxSimpleAction('linguarank_ai_translate_polylang_strings', {}, $(this), '[data-linguarank-ai-strings-result]', null);
+    });
+
+})(jQuery);

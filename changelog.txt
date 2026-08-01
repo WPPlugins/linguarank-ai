@@ -1,0 +1,11 @@
+LinguaRank AI changelog
+
+= 1.0.0 =
+* Initial public release for WordPress.org.
+* Added one-button AI translation for Polylang posts, pages, and configured public post types.
+* Added progressive Gutenberg translation jobs for large pages.
+* Added SEO metadata localization for Yoast SEO, Rank Math, AIOSEO-compatible fields, SEOPress-compatible fields, and UAS SEO fields.
+* Added OpenAI, Gemini, DeepSeek, and OpenRouter provider support with administrator-supplied API keys.
+* Added glossary rules, translation memory, quality checks, settings export/import without API keys, and safe deletion of generated translated pages.
+* Added bulk translation queue, review statuses, snapshot restore, multilingual SEO audit, media text helper, Polylang strings helper, WooCommerce-safe meta copy, and provider benchmark.
+* Added polished green admin interface, compact Gutenberg translation metabox, WordPress gettext catalog, POT file, and bundled Russian/Ukrainian language files.
