@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LinguaRank AI
  * Description: AI translation and SEO localization for Polylang, Gutenberg, and ACF, with provider fallback.
- * Version: 1.1.1
+ * Version: 1.1.2
  * Author: irbiscss
  * Author URI: https://profiles.wordpress.org/irbiscss/
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LINGUARANK_AI_VERSION', '1.1.1');
+define('LINGUARANK_AI_VERSION', '1.1.2');
 define('LINGUARANK_AI_PLUGIN_FILE', __FILE__);
 define('LINGUARANK_AI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LINGUARANK_AI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -28,6 +28,10 @@ require_once LINGUARANK_AI_PLUGIN_DIR . 'includes/bootstrap.php';
 final class LinguaRank_AI_Plugin {
     const OPTION_KEY = 'linguarank_ai_options';
     const CRON_HOOK = 'linguarank_ai_translate_post_event';
+    const REVIEW_CRON_HOOK = 'linguarank_ai_review_batch_event';
+    const REVIEW_QUEUE_KEY = 'linguarank_ai_review_batch_state';
+    const WORKER_LOCK_KEY = 'linguarank_ai_worker_lock';
+    const WORKER_COOLDOWN_KEY = 'linguarank_ai_worker_cooldown';
     const MEMORY_INDEX_KEY = 'linguarank_ai_translation_memory_index';
     const LOG_KEY = 'linguarank_ai_recent_log';
     const USAGE_KEY = 'linguarank_ai_usage_stats';
@@ -41,6 +45,10 @@ final class LinguaRank_AI_Plugin {
     private $rendering_translation = false;
     private $provider_failures = array();
     private $acf_field_cache = array();
+    private $dashboard_query_info = array();
+    private $dashboard_rendering = false;
+    private $dashboard_status_cache = array();
+    private $dashboard_review_cache = null;
 
     public static function instance() {
         if (self::$instance === null) {
@@ -82,6 +90,11 @@ final class LinguaRank_AI_Plugin {
         add_action('save_post', array($this, 'save_post_meta'), 10, 3);
         add_action('save_post', array($this, 'schedule_translation_on_save'), 20, 3);
         add_action(self::CRON_HOOK, array($this, 'translate_post_event'), 10, 1);
+        add_action(self::REVIEW_CRON_HOOK, array($this, 'process_review_marking_batch'));
+
+        if (get_option(self::REVIEW_QUEUE_KEY, array()) && !wp_next_scheduled(self::REVIEW_CRON_HOOK)) {
+            wp_schedule_single_event(time() + 10, self::REVIEW_CRON_HOOK);
+        }
     }
 
 
@@ -576,6 +589,25 @@ final class LinguaRank_AI_Plugin {
             $languages[$code] = $info;
         }
 
+        $polylang_codes = $this->raw_polylang_language_codes();
+        if ($polylang_codes) {
+            $catalog = $this->language_preset_catalog($custom_languages);
+            foreach ($polylang_codes as $code) {
+                $preset = $catalog[$code] ?? ($languages[$code] ?? array());
+                $language = $this->polylang_language_object($code);
+                if (is_object($language)) {
+                    $preset = array_merge($preset, array(
+                        'native' => isset($language->name) ? (string) $language->name : ($preset['native'] ?? strtoupper($code)),
+                        'locale' => isset($language->locale) ? (string) $language->locale : ($preset['locale'] ?? str_replace('-', '_', $code)),
+                        'flag_code' => isset($language->flag_code) ? (string) $language->flag_code : ($preset['flag_code'] ?? ''),
+                        'rtl' => !empty($language->is_rtl),
+                    ));
+                }
+
+                $languages[$code] = $this->language_info_from_preset($code, $preset);
+            }
+        }
+
         return $languages;
     }
 
@@ -613,6 +645,7 @@ final class LinguaRank_AI_Plugin {
         }
         $options['custom_languages'] = $this->clean_custom_languages($options['custom_languages'] ?? array());
         $options['enabled_languages'] = $this->clean_languages($options['enabled_languages'], $options['custom_languages']);
+        $options['provider_mode'] = $this->sanitize_provider_mode($options['provider_mode'] ?? 'auto');
         if (empty($saved['settings_version']) && !in_array('uk', $options['enabled_languages'], true)) {
             array_unshift($options['enabled_languages'], 'uk');
             $options['enabled_languages'] = $this->clean_languages($options['enabled_languages'], $options['custom_languages']);
@@ -748,7 +781,7 @@ final class LinguaRank_AI_Plugin {
         $languages = is_array($languages) ? $languages : array();
         $languages = array_values(array_intersect($allowed, array_map(array($this, 'normalize_language_code'), $languages)));
 
-        return $languages ? $languages : array('uk', 'ru', 'en', 'pl');
+        return $languages;
     }
 
     private function clean_post_types($post_types) {
@@ -954,15 +987,17 @@ final class LinguaRank_AI_Plugin {
     private function sanitize_provider_mode($mode) {
         $mode = sanitize_key((string) $mode);
 
-        return in_array($mode, array('auto', 'wordpress_ai', 'openai', 'gemini', 'deepseek', 'openrouter'), true) ? $mode : 'auto';
+        if (in_array($mode, array('openai', 'gemini'), true)) {
+            $mode = 'wordpress_ai';
+        }
+
+        return in_array($mode, array('auto', 'wordpress_ai', 'deepseek', 'openrouter'), true) ? $mode : 'auto';
     }
 
     private function provider_mode_choices() {
         return array(
             'auto' => $this->t('provider_mode_auto'),
             'wordpress_ai' => $this->t('provider_mode_wordpress_ai'),
-            'openai' => $this->t('provider_mode_openai'),
-            'gemini' => $this->t('provider_mode_gemini'),
             'deepseek' => $this->t('provider_mode_deepseek'),
             'openrouter' => $this->t('provider_mode_openrouter'),
         );
@@ -1046,7 +1081,7 @@ final class LinguaRank_AI_Plugin {
     private function post_language_codes($post) {
         $codes = $this->option('enabled_languages', array('uk', 'ru', 'en', 'pl'));
         $polylang_codes = $this->polylang_language_codes();
-        if ($polylang_codes) {
+        if ($this->polylang_active()) {
             $codes = array_values(array_intersect($codes, $polylang_codes));
         }
 
@@ -1063,7 +1098,7 @@ final class LinguaRank_AI_Plugin {
         $source = $this->post_source_language($post);
         $languages = $languages === null ? $this->post_language_codes($post) : $this->clean_languages($languages);
         $polylang_codes = $this->polylang_language_codes();
-        if ($polylang_codes) {
+        if ($this->polylang_active()) {
             $languages = array_values(array_intersect($languages, $polylang_codes));
         }
 
@@ -1259,22 +1294,98 @@ final class LinguaRank_AI_Plugin {
 
     private function dashboard_posts($limit = 30) {
         $post_types = $this->option('post_types', array('post', 'page'));
-        $posts = get_posts(array(
+        $limit = min(100, max(10, absint($limit)));
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only dashboard pagination and search.
+        $paged = max(1, absint($_GET['linguarank_ai_page'] ?? 1));
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only dashboard pagination and search.
+        $search = sanitize_text_field(wp_unslash($_GET['linguarank_ai_search'] ?? ''));
+        $query = new WP_Query(array(
             'post_type' => $post_types,
             'post_status' => array('publish', 'draft', 'future', 'private'),
-            'numberposts' => max(absint($limit) * 3, absint($limit)),
+            'posts_per_page' => $limit,
+            'paged' => $paged,
+            's' => $search,
+            'lang' => '',
             'orderby' => 'modified',
             'order' => 'DESC',
+            'ignore_sticky_posts' => true,
+            'update_post_term_cache' => false,
+            'no_found_rows' => false,
+            // Plugin-created translations are not source materials and should not fill dashboard pages.
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A keyed NOT EXISTS check keeps large dashboards bounded.
+            'meta_query' => array(
+                array(
+                    'key' => '_linguarank_ai_source_post_id',
+                    'compare' => 'NOT EXISTS',
+                ),
+            ),
         ));
-
-        $posts = array_values(array_filter($posts, function ($post) {
+        $posts = array_values(array_filter((array) $query->posts, function ($post) {
             return !$this->is_translation_post($post->ID);
         }));
 
-        return array_slice($posts, 0, absint($limit));
+        $this->dashboard_query_info = array(
+            'page' => $paged,
+            'pages' => max(1, absint($query->max_num_pages)),
+            'total' => absint($query->found_posts),
+            'search' => $search,
+        );
+
+        return $posts;
+    }
+
+    private function render_dashboard_material_navigation() {
+        $info = wp_parse_args($this->dashboard_query_info, array(
+            'page' => 1,
+            'pages' => 1,
+            'total' => 0,
+            'search' => '',
+        ));
+        $base_url = admin_url('admin.php?page=linguarank-ai');
+        $page_links = paginate_links(array(
+            'base' => add_query_arg('linguarank_ai_page', '%#%', $base_url),
+            'format' => '',
+            'current' => absint($info['page']),
+            'total' => absint($info['pages']),
+            'type' => 'array',
+            'prev_text' => '&lsaquo;',
+            'next_text' => '&rsaquo;',
+            'add_args' => $info['search'] !== '' ? array('linguarank_ai_search' => $info['search']) : false,
+        ));
+
+        ob_start();
+        ?>
+        <div class="linguarank-ai-material-navigation">
+            <form method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>" role="search">
+                <input type="hidden" name="page" value="linguarank-ai">
+                <label class="screen-reader-text" for="linguarank_ai_search"><?php echo esc_html($this->t('search_materials')); ?></label>
+                <input id="linguarank_ai_search" name="linguarank_ai_search" type="search" value="<?php echo esc_attr($info['search']); ?>" placeholder="<?php echo esc_attr($this->t('search_materials_placeholder')); ?>">
+                <button class="button" type="submit"><?php echo esc_html($this->t('search_materials')); ?></button>
+                <?php if ($info['search'] !== '') : ?>
+                    <a class="button button-link" href="<?php echo esc_url($base_url); ?>"><?php echo esc_html($this->t('clear_search')); ?></a>
+                <?php endif; ?>
+            </form>
+            <div class="linguarank-ai-material-page-state">
+                <span><?php echo esc_html($this->t('materials_found', array(absint($info['total'])))); ?></span>
+                <?php if ($page_links) : ?>
+                    <nav class="linguarank-ai-pagination" aria-label="<?php echo esc_attr($this->t('materials_pagination')); ?>">
+                        <?php foreach ($page_links as $page_link) : ?>
+                            <?php echo wp_kses_post($page_link); ?>
+                        <?php endforeach; ?>
+                    </nav>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php
+        return trim(ob_get_clean());
     }
 
     private function translation_status_data($post_id) {
+        $post_id = absint($post_id);
+        if ($this->dashboard_rendering && isset($this->dashboard_status_cache[$post_id])) {
+            return $this->dashboard_status_cache[$post_id];
+        }
+
         $post = get_post($post_id);
         if (!$post) {
             return array();
@@ -1346,6 +1457,10 @@ final class LinguaRank_AI_Plugin {
                 'translation_post_id' => $translation_post_id,
                 'edit_link' => $translation_post_id ? get_edit_post_link($translation_post_id, 'raw') : '',
             );
+        }
+
+        if ($this->dashboard_rendering) {
+            $this->dashboard_status_cache[$post_id] = $items;
         }
 
         return $items;
@@ -1421,7 +1536,7 @@ final class LinguaRank_AI_Plugin {
         <div class="linguarank-ai-progress <?php echo esc_attr($is_running ? 'is-running' : ''); ?>" data-linguarank-ai-progress="<?php echo esc_attr($post_id); ?>">
             <div class="linguarank-ai-progress-top">
                 <strong><?php echo esc_html($percent); ?>% <?php echo wp_kses($this->admin_help('progress'), $this->allowed_admin_html()); ?></strong>
-                <span><?php echo esc_html($message ?: $this->t('waiting')); ?></span>
+                <span class="linguarank-ai-progress-message"><?php echo esc_html($message ?: $this->t('waiting')); ?></span>
             </div>
             <div class="linguarank-ai-progress-track" aria-hidden="true">
                 <span style="width: <?php echo esc_attr($percent); ?>%;"></span>
@@ -1462,7 +1577,7 @@ final class LinguaRank_AI_Plugin {
             array('label' => $this->t('health_polylang'), 'ok' => $this->polylang_active(), 'note' => $this->polylang_active() ? implode(', ', $this->polylang_language_codes()) : $this->t('check_languages')),
             array('label' => $this->t('health_ai_client'), 'ok' => $wordpress_ai_ready, 'note' => $wordpress_ai_note),
             array('label' => $this->t('health_ai_keys'), 'ok' => (bool) $this->provider_chain(), 'note' => implode(' -> ', array_map(array($this, 'provider_label'), $this->provider_chain()))),
-            array('label' => $this->t('health_provider_hosts'), 'ok' => $this->is_allowed_api_endpoint($this->option('endpoint'), 'openai') && $this->is_allowed_api_endpoint($this->option('gemini_endpoint'), 'gemini') && $this->is_allowed_api_endpoint($this->option('deepseek_endpoint'), 'deepseek') && $this->is_allowed_api_endpoint($this->option('openrouter_endpoint'), 'openrouter'), 'note' => $this->option('strict_provider_hosts') === '1' ? $this->t('strict_hosts_on') : $this->t('strict_hosts_off')),
+            array('label' => $this->t('health_provider_hosts'), 'ok' => $this->is_allowed_api_endpoint($this->option('deepseek_endpoint'), 'deepseek') && $this->is_allowed_api_endpoint($this->option('openrouter_endpoint'), 'openrouter'), 'note' => $this->option('strict_provider_hosts') === '1' ? $this->t('strict_hosts_on') : $this->t('strict_hosts_off')),
             array('label' => $this->t('health_memory_table'), 'ok' => $this->translation_memory_table_exists(), 'note' => $this->translation_memory_table_exists() ? self::memory_table_name() : $this->t('memory_table_missing')),
             array('label' => $this->t('health_openssl'), 'ok' => function_exists('openssl_encrypt'), 'note' => function_exists('openssl_encrypt') ? $this->t('keys_encrypted') : $this->t('keys_plain_fallback')),
             array('label' => $this->t('health_wp_cron'), 'ok' => !defined('DISABLE_WP_CRON') || !DISABLE_WP_CRON, 'note' => (!defined('DISABLE_WP_CRON') || !DISABLE_WP_CRON) ? $this->t('enabled') : 'DISABLE_WP_CRON'),
@@ -1486,7 +1601,7 @@ final class LinguaRank_AI_Plugin {
     private function render_usage_report() {
         $usage = $this->usage_stats();
         $diagnostics = $this->api_diagnostics();
-        $providers = array('wordpress_ai', 'openai', 'gemini', 'deepseek', 'openrouter');
+        $providers = array('wordpress_ai', 'deepseek', 'openrouter');
 
         ob_start();
         ?>
@@ -1623,9 +1738,9 @@ final class LinguaRank_AI_Plugin {
                 'translate_selected' => 'Перевести выбранное',
                 'control_center' => 'Центр управления',
                 'control_subtitle' => 'ключи, языковая карта и правила',
-                'api_keys_title' => 'API-ключи AI',
-                'api_keys_intro' => 'Вставьте ключи один раз и сохраните настройки. Плагин не показывает сохраненные ключи обратно в форме.',
-                'api_keys_secure' => 'Ключи хранятся только в базе текущего сайта WordPress. Они не записываются в файлы плагина и не попадут в zip для установки на другой сайт.',
+                'api_keys_title' => 'Подключения AI и резервные ключи',
+                'api_keys_intro' => 'OpenAI и Google настраиваются в WordPress: Настройки > Connectors. Здесь можно добавить прямые резервы DeepSeek и OpenRouter.',
+                'api_keys_secure' => 'Ключи DeepSeek и OpenRouter хранятся только в базе этого сайта. LinguaRank AI не получает и не хранит ключи из WordPress Connectors.',
                 'provider_primary' => '1-й провайдер',
                 'provider_backup_1' => 'резерв 1',
                 'provider_backup_2' => 'резерв 2',
@@ -1654,6 +1769,13 @@ final class LinguaRank_AI_Plugin {
                 'polylang_targets' => 'Цели перевода из Polylang',
                 'polylang_targets_note' => 'Отмеченные языки будут создаваться как отдельные записи Polylang. Язык оригинала автоматически пропускается.',
                 'no_polylang_targets' => 'Пока нет доступных целей. Создайте языки в Polylang и сохраните настройки.',
+                'no_targets_selected' => 'цели не выбраны',
+                'search_materials' => 'Найти',
+                'search_materials_placeholder' => 'Название или фраза...',
+                'clear_search' => 'Сбросить',
+                'materials_found' => 'Материалов: %d',
+                'materials_pagination' => 'Страницы материалов',
+                'worker_busy' => 'Другой перевод уже обрабатывается. Эта задача продолжится автоматически.',
                 'unsupported_polylang' => 'В Polylang есть slugs без описания в плагине: %s. Добавьте их ниже в "Дополнительные языки".',
                 'custom_languages' => 'Дополнительные языки',
                 'custom_languages_note' => 'Откройте каталог, выберите дополнительные языки и сохраните. LinguaRank сам добавит выбранные языки в Polylang, если их ещё нет.',
@@ -1781,9 +1903,9 @@ final class LinguaRank_AI_Plugin {
                 'translate_selected' => 'Перекласти вибране',
                 'control_center' => 'Центр керування',
                 'control_subtitle' => 'ключі, мовна карта і правила',
-                'api_keys_title' => 'API-ключі AI',
-                'api_keys_intro' => 'Вставте ключі один раз і збережіть налаштування. Плагін не показує збережені ключі назад у формі.',
-                'api_keys_secure' => 'Ключі зберігаються тільки в базі поточного сайту WordPress. Вони не записуються у файли плагіна й не потраплять у zip для встановлення на інший сайт.',
+                'api_keys_title' => 'Підключення AI та резервні ключі',
+                'api_keys_intro' => 'OpenAI та Google налаштовуються у WordPress: Налаштування > Connectors. Тут можна додати прямі резерви DeepSeek і OpenRouter.',
+                'api_keys_secure' => 'Ключі DeepSeek і OpenRouter зберігаються лише в базі цього сайту. LinguaRank AI не отримує й не зберігає ключі з WordPress Connectors.',
                 'provider_primary' => '1-й провайдер',
                 'provider_backup_1' => 'резерв 1',
                 'provider_backup_2' => 'резерв 2',
@@ -1812,6 +1934,13 @@ final class LinguaRank_AI_Plugin {
                 'polylang_targets' => 'Цілі перекладу з Polylang',
                 'polylang_targets_note' => 'Позначені мови створюватимуться як окремі записи Polylang. Мова оригіналу автоматично пропускається.',
                 'no_polylang_targets' => 'Поки немає доступних цілей. Створіть мови в Polylang і збережіть налаштування.',
+                'no_targets_selected' => 'цілі не вибрано',
+                'search_materials' => 'Знайти',
+                'search_materials_placeholder' => 'Назва або фраза...',
+                'clear_search' => 'Скинути',
+                'materials_found' => 'Матеріалів: %d',
+                'materials_pagination' => 'Сторінки матеріалів',
+                'worker_busy' => 'Інший переклад уже обробляється. Це завдання продовжиться автоматично.',
                 'unsupported_polylang' => 'У Polylang є slugs без опису в плагіні: %s. Додайте їх нижче в "Додаткові мови".',
                 'custom_languages' => 'Додаткові мови',
                 'custom_languages_note' => 'Відкрийте каталог, виберіть додаткові мови та збережіть. LinguaRank сам додасть вибрані мови в Polylang, якщо їх ще немає.',
@@ -2027,9 +2156,9 @@ final class LinguaRank_AI_Plugin {
                 'translate_selected' => 'Translate selected',
                 'control_center' => 'Control Center',
                 'control_subtitle' => 'keys, language map, and rules',
-                'api_keys_title' => 'AI API Keys',
-                'api_keys_intro' => 'Paste keys once and save settings. The plugin never prints saved keys back into the form.',
-                'api_keys_secure' => 'Keys are stored only in this WordPress site database. They are not written to plugin files and will not be included in the zip installed on another site.',
+                'api_keys_title' => 'AI Connections And Backup Keys',
+                'api_keys_intro' => 'Configure OpenAI and Google in WordPress Settings > Connectors. Optional DeepSeek and OpenRouter backups can be added here.',
+                'api_keys_secure' => 'DeepSeek and OpenRouter keys stay in this site database. LinguaRank AI does not receive or store keys managed by WordPress Connectors.',
                 'provider_primary' => '1st provider',
                 'provider_backup_1' => 'backup 1',
                 'provider_backup_2' => 'backup 2',
@@ -2058,6 +2187,13 @@ final class LinguaRank_AI_Plugin {
                 'polylang_targets' => 'Translation Targets From Polylang',
                 'polylang_targets_note' => 'Checked languages will be created as separate Polylang posts. The original language is skipped automatically.',
                 'no_polylang_targets' => 'No available targets yet. Create languages in Polylang and save settings.',
+                'no_targets_selected' => 'no targets selected',
+                'search_materials' => 'Search',
+                'search_materials_placeholder' => 'Title or phrase...',
+                'clear_search' => 'Clear',
+                'materials_found' => 'Materials: %d',
+                'materials_pagination' => 'Material pages',
+                'worker_busy' => 'Another translation is being processed. This job will continue automatically.',
                 'unsupported_polylang' => 'Polylang has slugs not described in the plugin: %s. Add them below in "Additional Languages".',
                 'custom_languages' => 'Additional Languages',
                 'custom_languages_note' => 'Open the catalog, choose extra languages, and save. LinguaRank will add missing selected languages to Polylang automatically.',
@@ -2192,10 +2328,10 @@ final class LinguaRank_AI_Plugin {
                 'translation_queued' => 'Translation queued. Keep this page open while Irbis processes the chunks.',
                 'provider_backup_3' => 'backup 3',
                 'provider_recommended' => 'recommended',
-                'provider_mode_auto' => 'Auto: WordPress AI Client -> OpenAI -> Gemini -> DeepSeek -> OpenRouter',
+                'provider_mode_auto' => 'Auto: WordPress AI Client -> DeepSeek -> OpenRouter',
                 'provider_mode_wordpress_ai' => 'WordPress AI Client first',
                 'provider_mode_openrouter' => 'OpenRouter first',
-                'ai_client_available' => 'text connector ready',
+                'ai_client_available' => 'connector configured',
                 'ai_client_connector_missing' => 'No text-generation connector is configured. Open Settings > Connectors.',
                 'ai_client_unavailable' => 'not available on this WordPress install',
                 'ai_client_key_managed' => 'Keys are managed by WordPress in Settings > Connectors. No key is stored by LinguaRank AI.',
@@ -2226,8 +2362,8 @@ final class LinguaRank_AI_Plugin {
                 'cleared_notice' => 'LinguaRank AI: translated pages deleted and statuses cleared.',
                 'cleared' => 'Translations deleted.',
                 'translations_cleared' => 'Translated pages deleted and statuses cleared.',
-                'missing_all_api_keys' => 'No WordPress AI Client connector or direct provider API key is configured.',
-                'header_lead' => 'Translation control by Irbis: Polylang duplicates, Gutenberg structure, SEO, and a WordPress AI Client -> OpenAI -> Gemini -> DeepSeek -> OpenRouter fallback chain.',
+                'missing_all_api_keys' => 'No WordPress AI Client connector, DeepSeek key, or OpenRouter key is configured.',
+                'header_lead' => 'Translation control by Irbis: Polylang duplicates, Gutenberg structure, SEO, and a WordPress AI Client -> DeepSeek -> OpenRouter fallback chain.',
                 'untitled' => '(untitled)',
                 'strings_detected' => '%d strings detected.',
                 'media_text_summary' => 'ALT: %1$s | Caption: %2$s',
@@ -2347,10 +2483,10 @@ final class LinguaRank_AI_Plugin {
                 'translation_queued' => 'Перевод поставлен в очередь. Оставьте страницу открытой, пока Irbis обрабатывает части.',
                 'provider_backup_3' => 'резерв 3',
                 'provider_recommended' => 'рекомендуется',
-                'provider_mode_auto' => 'Авто: WordPress AI Client -> OpenAI -> Gemini -> DeepSeek -> OpenRouter',
+                'provider_mode_auto' => 'Авто: WordPress AI Client -> DeepSeek -> OpenRouter',
                 'provider_mode_wordpress_ai' => 'Сначала WordPress AI Client',
                 'provider_mode_openrouter' => 'Сначала OpenRouter',
-                'ai_client_available' => 'текстовый коннектор готов',
+                'ai_client_available' => 'коннектор настроен',
                 'ai_client_connector_missing' => 'Коннектор для генерации текста не настроен. Откройте Настройки > Connectors.',
                 'ai_client_unavailable' => 'недоступен в этой версии WordPress',
                 'ai_client_key_managed' => 'Ключи хранятся в WordPress: Настройки > Connectors. LinguaRank AI их не сохраняет.',
@@ -2361,8 +2497,8 @@ final class LinguaRank_AI_Plugin {
                 'openrouter_endpoint' => 'Адрес OpenRouter API',
                 'health_ai_client' => 'WordPress AI Client',
                 'openrouter_model' => 'Модель OpenRouter',
-                'models_endpoints' => 'Модели и адреса API',
-                'models_note' => 'Модель выбирается из списка, чтобы случайная опечатка не ломала перевод. Адрес API обычно оставляйте без изменений.',
+                'models_endpoints' => 'Модели и адреса резервных API',
+                'models_note' => 'Здесь настраиваются только прямые резервы DeepSeek и OpenRouter. OpenAI и Google подключаются в WordPress: Настройки > Connectors.',
                 'openai_model' => 'Модель OpenAI',
                 'responses_endpoint' => 'Адрес OpenAI Responses API',
                 'gemini_model' => 'Модель Gemini',
@@ -2392,8 +2528,8 @@ final class LinguaRank_AI_Plugin {
                 'cleared_notice' => 'LinguaRank AI: страницы переводов удалены, статусы очищены.',
                 'cleared' => 'Переводы удалены.',
                 'translations_cleared' => 'Страницы переводов удалены, статусы очищены.',
-                'missing_all_api_keys' => 'Не задан ни один API key для OpenAI, Gemini, DeepSeek или OpenRouter.',
-                'header_lead' => 'Пульт переводов by Irbis: Polylang-дубликаты, Gutenberg-структура, SEO и резервная AI-цепочка OpenAI -> Gemini -> DeepSeek -> OpenRouter.',
+                'missing_all_api_keys' => 'Не настроен WordPress AI Client и не задан ключ DeepSeek или OpenRouter.',
+                'header_lead' => 'Пульт переводов by Irbis: Polylang-дубликаты, Gutenberg-структура, SEO и цепочка WordPress AI Client -> DeepSeek -> OpenRouter.',
                 'dashboard_tabs' => 'Разделы LinguaRank AI',
                 'tab_overview' => 'Старт',
                 'tab_materials' => 'Материалы',
@@ -2528,10 +2664,10 @@ final class LinguaRank_AI_Plugin {
                 'translation_queued' => 'Переклад поставлено в чергу. Залиште сторінку відкритою, поки Irbis обробляє частини.',
                 'provider_backup_3' => 'резерв 3',
                 'provider_recommended' => 'рекомендовано',
-                'provider_mode_auto' => 'Авто: WordPress AI Client -> OpenAI -> Gemini -> DeepSeek -> OpenRouter',
+                'provider_mode_auto' => 'Авто: WordPress AI Client -> DeepSeek -> OpenRouter',
                 'provider_mode_wordpress_ai' => 'Спочатку WordPress AI Client',
                 'provider_mode_openrouter' => 'Спочатку OpenRouter',
-                'ai_client_available' => 'текстовий конектор готовий',
+                'ai_client_available' => 'конектор налаштовано',
                 'ai_client_connector_missing' => 'Конектор для генерації тексту не налаштовано. Відкрийте Налаштування > Connectors.',
                 'ai_client_unavailable' => 'недоступний у цій версії WordPress',
                 'ai_client_key_managed' => 'Ключі зберігаються у WordPress: Налаштування > Connectors. LinguaRank AI їх не зберігає.',
@@ -2542,8 +2678,8 @@ final class LinguaRank_AI_Plugin {
                 'openrouter_endpoint' => 'Адреса OpenRouter API',
                 'health_ai_client' => 'WordPress AI Client',
                 'openrouter_model' => 'Модель OpenRouter',
-                'models_endpoints' => 'Моделі та адреси API',
-                'models_note' => 'Модель вибирається зі списку, щоб випадкова описка не ламала переклад. Адресу API зазвичай залишайте без змін.',
+                'models_endpoints' => 'Моделі та адреси резервних API',
+                'models_note' => 'Тут налаштовуються лише прямі резерви DeepSeek і OpenRouter. OpenAI та Google підключаються у WordPress: Налаштування > Connectors.',
                 'openai_model' => 'Модель OpenAI',
                 'responses_endpoint' => 'Адреса OpenAI Responses API',
                 'gemini_model' => 'Модель Gemini',
@@ -2573,8 +2709,8 @@ final class LinguaRank_AI_Plugin {
                 'cleared_notice' => 'LinguaRank AI: сторінки перекладів видалено, статуси очищено.',
                 'cleared' => 'Переклади видалено.',
                 'translations_cleared' => 'Сторінки перекладів видалено, статуси очищено.',
-                'missing_all_api_keys' => 'Не задано жоден API key для OpenAI, Gemini, DeepSeek або OpenRouter.',
-                'header_lead' => 'Пульт перекладів by Irbis: Polylang-дублікати, Gutenberg-структура, SEO і резервний AI-ланцюжок OpenAI -> Gemini -> DeepSeek -> OpenRouter.',
+                'missing_all_api_keys' => 'Не налаштовано WordPress AI Client і не задано ключ DeepSeek або OpenRouter.',
+                'header_lead' => 'Пульт перекладів by Irbis: Polylang-дублікати, Gutenberg-структура, SEO і ланцюжок WordPress AI Client -> DeepSeek -> OpenRouter.',
                 'dashboard_tabs' => 'Розділи LinguaRank AI',
                 'tab_overview' => 'Старт',
                 'tab_materials' => 'Матеріали',
@@ -2636,7 +2772,7 @@ final class LinguaRank_AI_Plugin {
                 'quick_translate' => 'Выберите материал и нажмите кнопку - плагин создаст все недостающие языковые версии.',
                 'quick_post' => 'Здесь отображаются последние оригинальные записи и страницы из выбранных типов.',
                 'settings_panel' => 'Настройте AI-цепочку, языковую карту, типы записей, лимиты и глоссарий терминов.',
-                'api_keys_panel' => 'Вставьте ключи провайдеров здесь. Достаточно OpenAI, но Gemini и DeepSeek дадут резерв, если лимит или API временно недоступны.',
+                'api_keys_panel' => 'Настройте OpenAI или Google в WordPress: Настройки > Connectors. Здесь можно сохранить необязательные прямые резервы DeepSeek и OpenRouter.',
                 'openai_key' => 'Вставьте OpenAI API key. Пустое поле при сохранении не удаляет уже сохраненный ключ.',
                 'openai_model' => 'ID модели OpenAI. Оставьте значение по умолчанию, если не уверены.',
                 'openai_endpoint' => 'Публичный HTTPS endpoint OpenAI Responses API. Локальные адреса блокируются.',
@@ -2680,7 +2816,7 @@ final class LinguaRank_AI_Plugin {
                 'quick_translate' => 'Виберіть матеріал і натисніть кнопку - плагін створить усі відсутні мовні версії.',
                 'quick_post' => 'Тут відображаються останні оригінальні записи і сторінки з вибраних типів.',
                 'settings_panel' => 'Налаштуйте AI-ланцюжок, мовну карту, типи записів, ліміти і глосарій термінів.',
-                'api_keys_panel' => 'Вставте ключі провайдерів тут. Достатньо OpenAI, але Gemini та DeepSeek дадуть резерв, якщо ліміт або API тимчасово недоступні.',
+                'api_keys_panel' => 'Налаштуйте OpenAI або Google у WordPress: Налаштування > Connectors. Тут можна зберегти необов’язкові прямі резерви DeepSeek і OpenRouter.',
                 'openai_key' => 'Вставте OpenAI API key. Порожнє поле під час збереження не видаляє вже збережений ключ.',
                 'openai_model' => 'ID моделі OpenAI. Залиште типове значення, якщо не впевнені.',
                 'openai_endpoint' => 'Публічний HTTPS endpoint OpenAI Responses API. Локальні адреси блокуються.',
@@ -2724,7 +2860,7 @@ final class LinguaRank_AI_Plugin {
                 'quick_translate' => 'Select content and press the button to create all missing language versions.',
                 'quick_post' => 'Shows recent original posts and pages from the selected post types.',
                 'settings_panel' => 'Configure the AI chain, language map, post types, limits, and glossary.',
-                'api_keys_panel' => 'Paste provider keys here. OpenAI is enough, but Gemini and DeepSeek provide backup if a quota or API issue appears.',
+                'api_keys_panel' => 'Configure OpenAI or Google in WordPress Settings > Connectors. Optional DeepSeek and OpenRouter keys can be stored here as direct backups.',
                 'openai_key' => 'Paste your OpenAI API key. Leaving this empty does not delete an already saved key.',
                 'openai_model' => 'OpenAI model ID. Keep the default unless you know you need another model.',
                 'openai_endpoint' => 'Public HTTPS endpoint for the OpenAI Responses API. Local addresses are blocked.',
@@ -2756,13 +2892,14 @@ final class LinguaRank_AI_Plugin {
 
         $extra_help = array(
             'en' => array(
-                'provider_mode' => 'Choose which AI provider is tried first. Auto starts with the WordPress AI Client when available, then tries saved direct provider keys.',
+                'deepseek_status' => 'Optional direct backup used after WordPress AI Client when its configured connector is unavailable.',
+                'provider_mode' => 'Choose which AI provider is tried first. Auto uses WordPress AI Client, then the optional DeepSeek and OpenRouter backups.',
                 'provider_fallback' => 'When enabled, Irbis tries the remaining saved providers if the selected provider fails. Disable it to force only the selected provider.',
                 'translation_mode' => 'Full translates content and SEO. Content mode skips AI SEO adaptation. SEO mode updates SEO fields and keeps existing translated content when it exists.',
                 'translate_reusable_blocks' => 'If the page uses WordPress synced patterns or reusable blocks, the plugin creates translated block versions and points translated pages to them.',
                 'localize_internal_links' => 'Internal links in translated content are replaced with links to the corresponding Polylang translation when that translation exists.',
                 'translate_taxonomy_terms' => 'Categories, tags, and public taxonomy terms are translated and linked in Polylang when a translated term does not already exist.',
-                'strict_provider_hosts' => 'Blocks API requests to anything except official OpenAI, Gemini, and DeepSeek hosts. Disable only for a trusted proxy endpoint.',
+                'strict_provider_hosts' => 'Blocks direct API requests to anything except official DeepSeek and OpenRouter hosts. Disable only for a trusted proxy endpoint.',
                 'translate_acf' => 'Detects ACF field types automatically. Text, textarea, WYSIWYG, repeater, group, flexible content, and link labels are translated; URLs, media, IDs, field keys, and layout values stay unchanged.',
                 'translate_custom_meta' => 'Enables translation for the meta keys listed below. This is useful for ACF text fields and custom SEO/text fields.',
                 'custom_meta_keys' => 'Write exact post meta keys, one per line. Do not include IDs, colors, layout settings, image fields, or technical flags.',
@@ -2771,23 +2908,24 @@ final class LinguaRank_AI_Plugin {
                 'retry_button' => 'Runs translation only for languages currently marked as error.',
                 'wordpress_ai_status' => 'Recommended WordPress 7.0+ provider-agnostic AI path. Site owners configure connectors once in WordPress settings, and LinguaRank AI does not store those credentials.',
                 'wordpress_ai_key' => 'No API key is entered here. Configure an AI provider in Settings > Connectors, then choose WordPress AI Client as the first provider or leave Auto enabled.',
-                'openrouter_status' => 'Additional fallback provider through OpenRouter. Useful when you want one key that can route to several model vendors.',
+                'openrouter_status' => 'Optional direct backup used after DeepSeek. One OpenRouter key can route requests to several model vendors.',
                 'openrouter_key' => 'Paste your OpenRouter API key. It is stored like the other keys and can be used as backup or the first provider.',
                 'openrouter_model' => 'OpenRouter model ID selected from the list. Keep the default unless you intentionally route through another model.',
                 'openrouter_endpoint' => 'Public HTTPS OpenRouter chat completions endpoint. Usually leave it unchanged.',
                 'cancel_button' => 'Stops the current progressive translation job and clears pending language statuses. Already saved translations remain untouched.',
                 'clear_button' => 'Deletes generated translated pages for this original and clears plugin statuses. It does not delete the original page.',
-                'provider_mode' => 'Choose which AI provider is tried first. Auto uses WordPress AI Client first when available, then OpenAI, Gemini, DeepSeek, and OpenRouter.',
-                'strict_provider_hosts' => 'Blocks API requests to anything except official OpenAI, Gemini, DeepSeek, and OpenRouter hosts. Disable only for a trusted proxy endpoint.',
+                'provider_mode' => 'Choose which AI provider is tried first. Auto uses WordPress AI Client, then the optional DeepSeek and OpenRouter backups.',
+                'strict_provider_hosts' => 'Blocks direct API requests to anything except official DeepSeek and OpenRouter hosts. Disable only for a trusted proxy endpoint.',
             ),
             'ru' => array(
-                'provider_mode' => 'Выберите, какой AI-провайдер будет использоваться первым. Авто использует сохраненные ключи в порядке OpenAI, Gemini, DeepSeek.',
+                'deepseek_status' => 'Необязательный прямой резерв после WordPress AI Client, если настроенный коннектор недоступен.',
+                'provider_mode' => 'Выберите, какой AI-провайдер будет первым. Авто использует WordPress AI Client, затем необязательные резервы DeepSeek и OpenRouter.',
                 'provider_fallback' => 'Если включено, Irbis попробует остальные сохраненные провайдеры при ошибке выбранного. Выключите, чтобы принудительно использовать только выбранного провайдера.',
                 'translation_mode' => 'Полный режим переводит контент и SEO. Контент-режим пропускает AI SEO. SEO-режим обновляет SEO и сохраняет существующий переведенный контент, если он уже есть.',
                 'translate_reusable_blocks' => 'Если страница использует synced patterns или reusable blocks, плагин создаст переведенные версии этих блоков и подставит их в переводы.',
                 'localize_internal_links' => 'Внутренние ссылки в переводе будут заменяться на ссылки соответствующих Polylang-переводов, если они уже существуют.',
                 'translate_taxonomy_terms' => 'Категории, теги и публичные таксономии будут переводиться и связываться в Polylang, если перевода термина еще нет.',
-                'strict_provider_hosts' => 'Блокирует API-запросы ко всем хостам, кроме официальных OpenAI, Gemini и DeepSeek. Отключайте только для доверенного прокси-адреса.',
+                'strict_provider_hosts' => 'Блокирует прямые API-запросы ко всем хостам, кроме официальных DeepSeek и OpenRouter. Отключайте только для доверенного прокси-адреса.',
                 'translate_acf' => 'Автоматически определяет типы полей ACF. Переводит text, textarea, WYSIWYG, repeater, group, flexible content и подписи ссылок; URL, медиа, ID, ключи полей и настройки макета не меняет.',
                 'translate_custom_meta' => 'Включает перевод мета-ключей из списка ниже. Полезно для текстовых ACF-полей и кастомных SEO/текстовых полей.',
                 'custom_meta_keys' => 'Укажите точные мета-ключи записи, по одному на строку. Не добавляйте ID, цвета, настройки макета, изображения и технические флаги.',
@@ -2796,23 +2934,24 @@ final class LinguaRank_AI_Plugin {
                 'retry_button' => 'Запускает перевод только для языков, которые сейчас отмечены ошибкой.',
                 'wordpress_ai_status' => 'Рекомендуемый независимый от провайдера способ для WordPress 7.0+. Владелец сайта один раз настраивает коннектор в WordPress, а LinguaRank AI не хранит его ключ.',
                 'wordpress_ai_key' => 'Ключ здесь не вводится. Настройте AI-провайдера в Настройки > Connectors, затем выберите WordPress AI Client первым или оставьте режим Авто.',
-                'openrouter_status' => 'Дополнительный резервный провайдер через OpenRouter. Удобен, когда нужен один ключ для доступа к разным моделям.',
+                'openrouter_status' => 'Необязательный прямой резерв после DeepSeek. Один ключ OpenRouter может направлять запросы к разным моделям.',
                 'openrouter_key' => 'Вставьте API-ключ OpenRouter. Он хранится как остальные ключи и может быть резервом или первым провайдером.',
                 'openrouter_model' => 'ID модели OpenRouter из списка. Оставьте дефолт, если не нужна другая модель.',
                 'openrouter_endpoint' => 'Публичный HTTPS-адрес OpenRouter Chat Completions API. Обычно его не нужно менять.',
                 'cancel_button' => 'Останавливает текущую пошаговую задачу и снимает статусы ожидания. Уже сохраненные переводы не трогает.',
                 'clear_button' => 'Удаляет созданные страницы переводов этого оригинала и очищает статусы плагина. Оригинал не удаляется.',
-                'provider_mode' => 'Выберите, какой AI-провайдер будет использоваться первым. Авто начинает с WordPress AI Client, затем использует OpenAI, Gemini, DeepSeek и OpenRouter.',
-                'strict_provider_hosts' => 'Блокирует API-запросы ко всем хостам, кроме официальных OpenAI, Gemini, DeepSeek и OpenRouter. Отключайте только для доверенного прокси-адреса.',
+                'provider_mode' => 'Выберите, какой AI-провайдер будет первым. Авто использует WordPress AI Client, затем необязательные резервы DeepSeek и OpenRouter.',
+                'strict_provider_hosts' => 'Блокирует прямые API-запросы ко всем хостам, кроме официальных DeepSeek и OpenRouter. Отключайте только для доверенного прокси-адреса.',
             ),
             'uk' => array(
-                'provider_mode' => 'Виберіть, який AI-провайдер використовуватиметься першим. Авто використовує збережені ключі в порядку OpenAI, Gemini, DeepSeek.',
+                'deepseek_status' => 'Необов’язковий прямий резерв після WordPress AI Client, якщо налаштований конектор недоступний.',
+                'provider_mode' => 'Виберіть, який AI-провайдер буде першим. Авто використовує WordPress AI Client, потім необов’язкові резерви DeepSeek і OpenRouter.',
                 'provider_fallback' => 'Якщо увімкнено, Irbis спробує інших збережених провайдерів при помилці вибраного. Вимкніть, щоб примусово використовувати лише вибраного провайдера.',
                 'translation_mode' => 'Повний режим перекладає контент і SEO. Контент-режим пропускає AI SEO. SEO-режим оновлює SEO й залишає наявний перекладений контент, якщо він уже є.',
                 'translate_reusable_blocks' => 'Якщо сторінка використовує synced patterns або reusable blocks, плагін створить перекладені версії цих блоків і підставить їх у переклади.',
                 'localize_internal_links' => 'Внутрішні посилання в перекладі замінюються на посилання відповідних Polylang-перекладів, якщо вони вже існують.',
                 'translate_taxonomy_terms' => 'Категорії, теги й публічні таксономії перекладаються та зв’язуються в Polylang, якщо перекладу терміна ще немає.',
-                'strict_provider_hosts' => 'Блокує API-запити до всіх хостів, крім офіційних OpenAI, Gemini і DeepSeek. Вимикайте лише для довіреної проксі-адреси.',
+                'strict_provider_hosts' => 'Блокує прямі API-запити до всіх хостів, крім офіційних DeepSeek і OpenRouter. Вимикайте лише для довіреної проксі-адреси.',
                 'translate_acf' => 'Автоматично визначає типи полів ACF. Перекладає text, textarea, WYSIWYG, repeater, group, flexible content і підписи посилань; URL, медіа, ID, ключі полів та налаштування макета не змінює.',
                 'translate_custom_meta' => 'Вмикає переклад мета-ключів зі списку нижче. Корисно для текстових ACF-полів і кастомних SEO/текстових полів.',
                 'custom_meta_keys' => 'Вкажіть точні мета-ключі запису, по одному на рядок. Не додавайте ID, кольори, налаштування макета, зображення й технічні прапорці.',
@@ -2821,14 +2960,14 @@ final class LinguaRank_AI_Plugin {
                 'retry_button' => 'Запускає переклад лише для мов, які зараз позначені помилкою.',
                 'wordpress_ai_status' => 'Рекомендований незалежний від провайдера спосіб для WordPress 7.0+. Власник сайту один раз налаштовує конектор у WordPress, а LinguaRank AI не зберігає його ключ.',
                 'wordpress_ai_key' => 'Ключ тут не вводиться. Налаштуйте AI-провайдера в Налаштування > Connectors, потім виберіть WordPress AI Client першим або залиште режим Авто.',
-                'openrouter_status' => 'Додатковий резервний провайдер через OpenRouter. Зручно, коли потрібен один ключ для різних моделей.',
+                'openrouter_status' => 'Необов’язковий прямий резерв після DeepSeek. Один ключ OpenRouter може спрямовувати запити до різних моделей.',
                 'openrouter_key' => 'Вставте API-ключ OpenRouter. Він зберігається як інші ключі і може бути резервом або першим провайдером.',
                 'openrouter_model' => 'ID моделі OpenRouter зі списку. Залиште дефолт, якщо не потрібна інша модель.',
                 'openrouter_endpoint' => 'Публічна HTTPS-адреса OpenRouter Chat Completions API. Зазвичай її не потрібно міняти.',
                 'cancel_button' => 'Зупиняє поточне поетапне завдання і знімає статуси очікування. Вже збережені переклади не чіпає.',
                 'clear_button' => 'Видаляє створені сторінки перекладів цього оригіналу і очищає статуси плагіна. Оригінал не видаляється.',
-                'provider_mode' => 'Виберіть, який AI-провайдер буде першим. Авто починає з WordPress AI Client, потім використовує OpenAI, Gemini, DeepSeek і OpenRouter.',
-                'strict_provider_hosts' => 'Блокує API-запити до всіх хостів, крім офіційних OpenAI, Gemini, DeepSeek і OpenRouter. Вимикайте лише для довіреної проксі-адреси.',
+                'provider_mode' => 'Виберіть, який AI-провайдер буде першим. Авто використовує WordPress AI Client, потім необов’язкові резерви DeepSeek і OpenRouter.',
+                'strict_provider_hosts' => 'Блокує прямі API-запити до всіх хостів, крім офіційних DeepSeek і OpenRouter. Вимикайте лише для довіреної проксі-адреси.',
             ),
         );
 
@@ -2910,6 +3049,10 @@ final class LinguaRank_AI_Plugin {
         }
 
         $control_tags = array(
+            'form' => array(
+                'method' => true,
+                'action' => true,
+            ),
             'button' => array(
                 'type'     => true,
                 'name'     => true,
@@ -3013,11 +3156,41 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function mark_completed_translations_for_review($reason = '') {
+        update_option(self::REVIEW_QUEUE_KEY, array(
+            'offset' => 0,
+            'reason' => $this->safe_substr(wp_strip_all_tags((string) $reason), 0, 200),
+            'updated' => time(),
+        ), false);
+        if (!wp_next_scheduled(self::REVIEW_CRON_HOOK)) {
+            wp_schedule_single_event(time() + 5, self::REVIEW_CRON_HOOK);
+        }
+    }
+
+    public function process_review_marking_batch() {
+        $state = get_option(self::REVIEW_QUEUE_KEY, array());
+        if (!is_array($state) || !$state) {
+            return;
+        }
+
+        $batch_size = 25;
+        $offset = absint($state['offset'] ?? 0);
         $posts = get_posts(array(
             'post_type' => $this->option('post_types', array('post', 'page')),
             'post_status' => array('publish', 'draft', 'future', 'private', 'pending'),
-            'numberposts' => -1,
+            'numberposts' => $batch_size,
+            'offset' => $offset,
             'fields' => 'all',
+            'orderby' => 'ID',
+            'order' => 'ASC',
+            'update_post_term_cache' => false,
+            'no_found_rows' => true,
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Keeps translated copies out of a bounded maintenance batch.
+            'meta_query' => array(
+                array(
+                    'key' => '_linguarank_ai_source_post_id',
+                    'compare' => 'NOT EXISTS',
+                ),
+            ),
             'suppress_filters' => false,
         ));
         foreach ($posts as $post) {
@@ -3030,6 +3203,19 @@ final class LinguaRank_AI_Plugin {
                 }
             }
         }
+
+        if (count($posts) >= $batch_size) {
+            $state['offset'] = $offset + count($posts);
+            $state['updated'] = time();
+            update_option(self::REVIEW_QUEUE_KEY, $state, false);
+            if (!wp_next_scheduled(self::REVIEW_CRON_HOOK)) {
+                wp_schedule_single_event(time() + 10, self::REVIEW_CRON_HOOK);
+            }
+            return;
+        }
+
+        delete_option(self::REVIEW_QUEUE_KEY);
+        $reason = (string) ($state['reason'] ?? '');
         if ($reason !== '') {
             $this->record_log('info', $reason);
         }
@@ -3127,6 +3313,10 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function review_items($posts) {
+        if ($this->dashboard_rendering && is_array($this->dashboard_review_cache)) {
+            return $this->dashboard_review_cache;
+        }
+
         $items = array();
         foreach ($posts as $post) {
             foreach ($this->translation_status_data($post->ID) as $status_item) {
@@ -3149,6 +3339,10 @@ final class LinguaRank_AI_Plugin {
                 );
             }
         }
+        if ($this->dashboard_rendering) {
+            $this->dashboard_review_cache = $items;
+        }
+
         return $items;
     }
 
@@ -3403,6 +3597,9 @@ final class LinguaRank_AI_Plugin {
             return;
         }
 
+        $this->dashboard_rendering = true;
+        $this->dashboard_status_cache = array();
+        $this->dashboard_review_cache = null;
         $this->options = $this->get_options();
         $languages = $this->languages_config();
         $posts = $this->dashboard_posts(35);
@@ -3414,16 +3611,16 @@ final class LinguaRank_AI_Plugin {
         $polylang_ready = $this->polylang_active() && !empty($polylang_codes);
         $yoast_ready = $this->yoast_active();
         $wordpress_ai_core_available = function_exists('wp_ai_client_prompt');
-        $wordpress_ai_ready = $this->wordpress_ai_text_supported();
+        $wordpress_ai_ready = $this->wordpress_ai_connector_configured();
         $enabled_languages = $this->option('enabled_languages', array());
         $custom_languages = $this->option('custom_languages', array());
         $language_catalog = $this->language_preset_catalog($custom_languages);
         $base_language_codes = array_keys(self::languages());
         $missing_custom_languages = array_values(array_diff(array_keys($custom_languages), $polylang_codes));
         $unknown_polylang_codes = array_values(array_diff($raw_polylang_codes, $this->language_codes()));
-        $visible_language_codes = $polylang_codes ? $polylang_codes : $this->language_codes();
+        $visible_language_codes = $polylang_codes;
         $enabled_language_labels = array();
-        foreach ($enabled_languages as $language) {
+        foreach (array_values(array_intersect($enabled_languages, $polylang_codes)) as $language) {
             if (isset($languages[$language])) {
                 $enabled_language_labels[] = trim($languages[$language]['flag'] . ' ' . $languages[$language]['native']);
             }
@@ -3456,19 +3653,13 @@ final class LinguaRank_AI_Plugin {
                 <a href="#linguarank-ai-log" data-linguarank-ai-tab="log"><?php echo esc_html($this->t('tab_log')); ?></a>
             </nav>
 
+            <?php echo wp_kses($this->render_dashboard_material_navigation(), $this->allowed_admin_html()); ?>
+
             <section id="linguarank-ai-overview" class="linguarank-ai-tab-panel is-active" data-linguarank-ai-tab-panel="overview">
             <div class="linguarank-ai-health-grid">
                 <div class="linguarank-ai-health-card <?php echo esc_attr($wordpress_ai_ready ? 'is-ok' : 'is-warn'); ?>">
                     <span>WordPress AI <?php echo wp_kses($this->admin_help('wordpress_ai_status'), $this->allowed_admin_html()); ?></span>
                     <strong><?php echo esc_html($wordpress_ai_ready ? $this->t('ai_client_available') : ($wordpress_ai_core_available ? $this->t('ai_client_connector_missing') : $this->t('ai_client_unavailable'))); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($this->option('api_key') ? 'is-ok' : 'is-warn'); ?>">
-                    <span>OpenAI <?php echo wp_kses($this->admin_help('openai_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($this->option('api_key') ? $this->t('connected_key') : $this->t('need_api_key')); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($this->option('gemini_api_key') ? 'is-ok' : 'is-warn'); ?>">
-                    <span>Gemini <?php echo wp_kses($this->admin_help('gemini_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($this->option('gemini_api_key') ? $this->t('backup_connected') : $this->t('no_key')); ?></strong>
                 </div>
                 <div class="linguarank-ai-health-card <?php echo esc_attr($this->option('deepseek_api_key') ? 'is-ok' : 'is-warn'); ?>">
                     <span>DeepSeek <?php echo wp_kses($this->admin_help('deepseek_status'), $this->allowed_admin_html()); ?></span>
@@ -3492,7 +3683,7 @@ final class LinguaRank_AI_Plugin {
                 </div>
                 <div class="linguarank-ai-health-card is-neutral">
                     <span><?php echo esc_html($this->t('polylang_targets')); ?> <?php echo wp_kses($this->admin_help('languages_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html(implode(' / ', $enabled_language_labels)); ?></strong>
+                    <strong><?php echo esc_html($enabled_language_labels ? implode(' / ', $enabled_language_labels) : $this->t('no_targets_selected')); ?></strong>
                 </div>
                 <div class="linguarank-ai-health-card is-neutral">
                     <span><?php echo esc_html($this->t('materials')); ?> <?php echo wp_kses($this->admin_help('materials_status'), $this->allowed_admin_html()); ?></span>
@@ -3603,28 +3794,10 @@ final class LinguaRank_AI_Plugin {
                                     </span>
                                     <small class="linguarank-ai-key-state"><?php echo esc_html($wordpress_ai_ready ? $this->t('ai_client_key_managed') : ($wordpress_ai_core_available ? $this->t('ai_client_connector_missing') : $this->t('ai_client_requires_wp70'))); ?></small>
                                 </div>
-                                <label class="linguarank-ai-provider-row <?php echo esc_attr($this->option('api_key') ? 'is-ok' : 'is-warn'); ?>">
-                                    <span class="linguarank-ai-provider-title">
-                                        <strong>OpenAI</strong>
-                                        <em><?php echo esc_html($this->t('provider_primary')); ?></em>
-                                        <?php echo wp_kses($this->admin_help('openai_key'), $this->allowed_admin_html()); ?>
-                                    </span>
-                                    <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[api_key]" type="password" value="" autocomplete="new-password" spellcheck="false" inputmode="text" placeholder="<?php echo esc_attr($this->option('api_key') ? $this->t('key_saved_openai') : 'OpenAI API key'); ?>">
-                                    <small class="linguarank-ai-key-state"><?php echo esc_html($this->option('api_key') ? $this->t('key_saved_openai') : $this->t('key_missing_openai')); ?></small>
-                                </label>
-                                <label class="linguarank-ai-provider-row <?php echo esc_attr($this->option('gemini_api_key') ? 'is-ok' : 'is-warn'); ?>">
-                                    <span class="linguarank-ai-provider-title">
-                                        <strong>Gemini</strong>
-                                        <em><?php echo esc_html($this->t('provider_backup_1')); ?></em>
-                                        <?php echo wp_kses($this->admin_help('gemini_key'), $this->allowed_admin_html()); ?>
-                                    </span>
-                                    <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[gemini_api_key]" type="password" value="" autocomplete="new-password" spellcheck="false" inputmode="text" placeholder="<?php echo esc_attr($this->option('gemini_api_key') ? $this->t('key_saved_gemini') : 'Gemini API key'); ?>">
-                                    <small class="linguarank-ai-key-state"><?php echo esc_html($this->option('gemini_api_key') ? $this->t('key_saved_gemini') : $this->t('key_missing_gemini')); ?></small>
-                                </label>
                                 <label class="linguarank-ai-provider-row <?php echo esc_attr($this->option('deepseek_api_key') ? 'is-ok' : 'is-warn'); ?>">
                                     <span class="linguarank-ai-provider-title">
                                         <strong>DeepSeek</strong>
-                                        <em><?php echo esc_html($this->t('provider_backup_2')); ?></em>
+                                        <em><?php echo esc_html($this->t('provider_backup_1')); ?></em>
                                         <?php echo wp_kses($this->admin_help('deepseek_key'), $this->allowed_admin_html()); ?>
                                     </span>
                                     <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[deepseek_api_key]" type="password" value="" autocomplete="new-password" spellcheck="false" inputmode="text" placeholder="<?php echo esc_attr($this->option('deepseek_api_key') ? $this->t('key_saved_deepseek') : 'sk-...'); ?>">
@@ -3633,7 +3806,7 @@ final class LinguaRank_AI_Plugin {
                                 <label class="linguarank-ai-provider-row <?php echo esc_attr($this->option('openrouter_api_key') ? 'is-ok' : 'is-warn'); ?>">
                                     <span class="linguarank-ai-provider-title">
                                         <strong>OpenRouter</strong>
-                                        <em><?php echo esc_html($this->t('provider_backup_3')); ?></em>
+                                        <em><?php echo esc_html($this->t('provider_backup_2')); ?></em>
                                         <?php echo wp_kses($this->admin_help('openrouter_key'), $this->allowed_admin_html()); ?>
                                     </span>
                                     <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[openrouter_api_key]" type="password" value="" autocomplete="new-password" spellcheck="false" inputmode="text" placeholder="<?php echo esc_attr($this->option('openrouter_api_key') ? $this->t('key_saved_openrouter') : 'OpenRouter API key'); ?>">
@@ -3668,22 +3841,6 @@ final class LinguaRank_AI_Plugin {
                                         <span><?php echo esc_html($this->t('models_endpoints')); ?></span>
                                         <small class="linguarank-ai-field-note"><?php echo esc_html($this->t('models_note')); ?></small>
                                     </div>
-                            <label>
-                                <span><?php echo esc_html($this->t('openai_model')); ?> <?php echo wp_kses($this->admin_help('openai_model'), $this->allowed_admin_html()); ?></span>
-                                <?php echo wp_kses($this->render_model_select('openai', 'model', $this->option('model')), $this->allowed_admin_html()); ?>
-                            </label>
-                            <label class="linguarank-ai-wide-field">
-                                <span><?php echo esc_html($this->t('responses_endpoint')); ?> <?php echo wp_kses($this->admin_help('openai_endpoint'), $this->allowed_admin_html()); ?></span>
-                                <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[endpoint]" type="url" value="<?php echo esc_url($this->option('endpoint')); ?>">
-                            </label>
-                            <label>
-                                <span><?php echo esc_html($this->t('gemini_model')); ?> <?php echo wp_kses($this->admin_help('gemini_model'), $this->allowed_admin_html()); ?></span>
-                                <?php echo wp_kses($this->render_model_select('gemini', 'gemini_model', $this->option('gemini_model', 'gemini-3.6-flash')), $this->allowed_admin_html()); ?>
-                            </label>
-                            <label class="linguarank-ai-wide-field">
-                                <span><?php echo esc_html($this->t('gemini_endpoint')); ?> <?php echo wp_kses($this->admin_help('gemini_endpoint'), $this->allowed_admin_html()); ?></span>
-                                <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[gemini_endpoint]" type="url" value="<?php echo esc_url($this->option('gemini_endpoint', self::defaults()['gemini_endpoint'])); ?>">
-                            </label>
                             <label>
                                 <span><?php echo esc_html($this->t('deepseek_model')); ?> <?php echo wp_kses($this->admin_help('deepseek_model'), $this->allowed_admin_html()); ?></span>
                                 <?php echo wp_kses($this->render_model_select('deepseek', 'deepseek_model', $this->option('deepseek_model', 'deepseek-v4-pro')), $this->allowed_admin_html()); ?>
@@ -3734,14 +3891,19 @@ final class LinguaRank_AI_Plugin {
                                             $exists_in_polylang = in_array($code, $raw_polylang_codes, true);
                                             $is_custom_enabled = isset($custom_languages[$code]);
                                             $search_text = strtolower($code . ' ' . ($info['native'] ?? '') . ' ' . ($info['target'] ?? '') . ' ' . ($info['locale'] ?? ''));
+                                            $flag_label = trim((string) ($info['flag'] ?? strtoupper($code)));
+                                            $flag_is_code = (bool) preg_match('/^[A-Z0-9-]{2,5}$/', $flag_label);
                                             ?>
                                             <label class="linguarank-ai-language-card <?php echo esc_attr($is_custom_enabled ? 'is-selected' : ''); ?> <?php echo esc_attr($exists_in_polylang ? 'is-ready' : 'is-new'); ?>" data-linguarank-ai-language-card data-linguarank-ai-search="<?php echo esc_attr($search_text); ?>">
-                                                <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[custom_language_codes][]" value="<?php echo esc_attr($code); ?>" <?php checked($is_custom_enabled); ?>>
-                                                <span class="linguarank-ai-language-flag"><?php echo esc_html($info['flag'] ?? strtoupper($code)); ?></span>
+                                                <span class="linguarank-ai-language-flag <?php echo esc_attr($flag_is_code ? 'is-code' : 'is-emoji'); ?>"><?php echo esc_html($flag_label); ?></span>
                                                 <span class="linguarank-ai-language-main">
-                                                    <strong><?php echo esc_html($info['native'] ?? strtoupper($code)); ?></strong>
-                                                    <small><?php echo esc_html(strtoupper($code) . ' · ' . ($info['target'] ?? strtoupper($code)) . ' · ' . ($info['locale'] ?? str_replace('-', '_', $code))); ?></small>
+                                                    <span class="linguarank-ai-language-title">
+                                                        <strong><?php echo esc_html($info['native'] ?? strtoupper($code)); ?></strong>
+                                                        <small><?php echo esc_html(strtoupper($code)); ?></small>
+                                                    </span>
+                                                    <small class="linguarank-ai-language-meta"><?php echo esc_html(($info['target'] ?? strtoupper($code)) . ' · ' . ($info['locale'] ?? str_replace('-', '_', $code))); ?></small>
                                                 </span>
+                                                <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[custom_language_codes][]" value="<?php echo esc_attr($code); ?>" <?php checked($is_custom_enabled); ?>>
                                                 <em><?php echo esc_html($exists_in_polylang ? $this->t('language_exists_polylang') : $this->t('language_will_add_polylang')); ?></em>
                                             </label>
                                         <?php endforeach; ?>
@@ -3972,6 +4134,9 @@ final class LinguaRank_AI_Plugin {
             </section>
         </div>
         <?php
+        $this->dashboard_rendering = false;
+        $this->dashboard_status_cache = array();
+        $this->dashboard_review_cache = null;
     }
 
     public function render_settings_page() {
@@ -4379,27 +4544,49 @@ final class LinguaRank_AI_Plugin {
             @set_time_limit(max(60, absint($this->option('timeout', 120)) + 45));
         }
 
+        $lock_token = $this->acquire_translation_worker_lock($post_id);
+        if ($lock_token === '') {
+            wp_send_json_success(array(
+                'message' => $this->t('worker_busy'),
+                'jobRunning' => true,
+                'done' => false,
+                'statusesHtml' => $this->render_status_badges($post_id),
+                'progressHtml' => $this->render_progress_bar($post_id),
+                'qaHtml' => $this->render_quality_report($post_id),
+            ));
+        }
+
+        $response = array();
+        $response_error = false;
         try {
             $result = $this->process_translation_job_step($post_id);
-            wp_send_json_success(array(
+            $response = array(
                 'message' => $result['message'] ?? ($this->has_status_errors($post_id) ? $this->t('translation_done_with_errors') : $this->t('done')),
                 'jobRunning' => empty($result['done']),
                 'done' => !empty($result['done']),
                 'statusesHtml' => $this->render_status_badges($post_id),
                 'progressHtml' => $this->render_progress_bar($post_id),
                 'qaHtml' => $this->render_quality_report($post_id),
-            ));
+            );
         } catch (Exception $exception) {
             $message = 'Translation job failed: ' . $exception->getMessage();
             $this->record_log('error', $message, $post_id);
             $this->set_translation_progress($post_id, 100, $this->safe_substr($message, 0, 180), '', 'error', true);
-            wp_send_json_error(array(
+            $response_error = true;
+            $response = array(
                 'message' => $this->safe_substr($message, 0, 240),
                 'statusesHtml' => $this->render_status_badges($post_id),
                 'progressHtml' => $this->render_progress_bar($post_id),
                 'qaHtml' => $this->render_quality_report($post_id),
-            ), 500);
+            );
+        } finally {
+            $this->release_translation_worker_lock($lock_token);
         }
+
+        if ($response_error) {
+            wp_send_json_error($response, 500);
+        }
+        wp_send_json_success($response);
     }
 
     public function ajax_approve_translation_review() {
@@ -4572,6 +4759,39 @@ final class LinguaRank_AI_Plugin {
         }
     }
 
+    private function acquire_translation_worker_lock($post_id) {
+        $existing = get_option(self::WORKER_LOCK_KEY, array());
+        if (is_array($existing) && !empty($existing['created']) && (time() - absint($existing['created'])) < 360) {
+            return '';
+        }
+        if ($existing) {
+            delete_option(self::WORKER_LOCK_KEY);
+        }
+
+        $token = wp_generate_uuid4();
+        $created = add_option(self::WORKER_LOCK_KEY, array(
+            'token' => $token,
+            'post_id' => absint($post_id),
+            'created' => time(),
+        ), '', false);
+
+        return $created ? $token : '';
+    }
+
+    private function release_translation_worker_lock($token) {
+        $lock = get_option(self::WORKER_LOCK_KEY, array());
+        if (is_array($lock) && $token !== '' && hash_equals((string) ($lock['token'] ?? ''), (string) $token)) {
+            delete_option(self::WORKER_LOCK_KEY);
+        }
+    }
+
+    private function reschedule_translation_event($post_id, $delay = 12) {
+        $post_id = absint($post_id);
+        if ($post_id && !wp_next_scheduled(self::CRON_HOOK, array($post_id))) {
+            wp_schedule_single_event(time() + max(5, absint($delay)), self::CRON_HOOK, array($post_id));
+        }
+    }
+
     public function translate_post_event($post_id) {
         $post_id = absint($post_id);
         if (!$post_id) {
@@ -4583,14 +4803,33 @@ final class LinguaRank_AI_Plugin {
             return;
         }
 
-        $state = $this->translation_job_state($post_id);
-        if (!$state) {
-            $this->start_translation_job($post_id, $this->target_languages_for_post($post), false);
+        if (get_transient(self::WORKER_COOLDOWN_KEY)) {
+            $this->reschedule_translation_event($post_id, 12 + wp_rand(0, 8));
+            return;
         }
 
-        $result = $this->process_translation_job_step($post_id);
-        if (empty($result['done']) && !wp_next_scheduled(self::CRON_HOOK, array($post_id))) {
-            wp_schedule_single_event(time() + 8, self::CRON_HOOK, array($post_id));
+        $lock_token = $this->acquire_translation_worker_lock($post_id);
+        if ($lock_token === '') {
+            $this->reschedule_translation_event($post_id, 15 + wp_rand(0, 10));
+            return;
+        }
+
+        try {
+            $state = $this->translation_job_state($post_id);
+            if (!$state) {
+                $this->start_translation_job($post_id, $this->target_languages_for_post($post), false);
+            }
+
+            $result = $this->process_translation_job_step($post_id);
+            set_transient(self::WORKER_COOLDOWN_KEY, '1', 3);
+            if (empty($result['done'])) {
+                $this->reschedule_translation_event($post_id, 8);
+            }
+        } catch (Throwable $exception) {
+            $this->record_log('error', 'Background translation step failed: ' . $exception->getMessage(), $post_id);
+            $this->reschedule_translation_event($post_id, 30);
+        } finally {
+            $this->release_translation_worker_lock($lock_token);
         }
     }
 
@@ -7677,8 +7916,6 @@ final class LinguaRank_AI_Plugin {
             'chain' => $this->provider_chain(),
             'provider_mode' => $this->option('provider_mode', 'auto'),
             'provider_fallback' => $this->option('provider_fallback', '1'),
-            'openai_model' => $this->option('model', 'gpt-5.4'),
-            'gemini_model' => $this->option('gemini_model', self::defaults()['gemini_model']),
             'deepseek_model' => $this->option('deepseek_model', self::defaults()['deepseek_model']),
             'openrouter_model' => $this->option('openrouter_model', self::defaults()['openrouter_model']),
             'mode' => $this->option('translation_mode', 'full'),
@@ -7718,12 +7955,12 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function provider_base_order() {
-        return array('wordpress_ai', 'openai', 'gemini', 'deepseek', 'openrouter');
+        return array('wordpress_ai', 'deepseek', 'openrouter');
     }
 
     private function provider_has_key($provider) {
         if ($provider === 'wordpress_ai') {
-            return $this->wordpress_ai_text_supported();
+            return $this->wordpress_ai_connector_configured();
         }
 
         $key_map = array(
@@ -7969,13 +8206,46 @@ final class LinguaRank_AI_Plugin {
         return $builder;
     }
 
+    private function wordpress_ai_connector_configured() {
+        if (!function_exists('wp_ai_client_prompt')) {
+            return false;
+        }
+
+        $active_plugins = (array) get_option('active_plugins', array());
+        if (is_multisite()) {
+            $active_plugins = array_merge($active_plugins, array_keys((array) get_site_option('active_sitewide_plugins', array())));
+        }
+        foreach ($active_plugins as $plugin_file) {
+            $directory = dirname((string) $plugin_file);
+            if (strpos($directory, 'ai-provider-for-') !== 0) {
+                continue;
+            }
+
+            $provider = sanitize_key(substr($directory, strlen('ai-provider-for-')));
+            if ($provider === '') {
+                continue;
+            }
+            $provider_key = str_replace('-', '_', $provider);
+            $constant_name = strtoupper($provider_key) . '_API_KEY';
+            $environment_value = getenv($constant_name);
+            if ((defined($constant_name) && trim((string) constant($constant_name)) !== '') || ($environment_value !== false && trim((string) $environment_value) !== '')) {
+                return true;
+            }
+            if (trim((string) get_option('connectors_ai_' . $provider_key . '_api_key', '')) !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function wordpress_ai_text_supported() {
         if (!function_exists('wp_ai_client_prompt')) {
             return false;
         }
 
         try {
-            return $this->wordpress_ai_prompt_builder('LinguaRank AI text capability check')
+            return $this->wordpress_ai_prompt_builder('LinguaRank AI text capability check', array())
                 ->is_supported_for_text_generation() === true;
         } catch (Throwable $exception) {
             return false;
@@ -8024,13 +8294,14 @@ final class LinguaRank_AI_Plugin {
 
         $prompt = trim((string) $instructions) . "\n\n" . trim((string) $input);
         $preferences = $this->wordpress_ai_model_preferences();
-        $preference_sets = array($preferences);
+        $preference_sets = array(array(), $preferences);
         if (count($preferences) > 1) {
             // A connector can be installed but temporarily fail at generation time
             // (for example, quota exhaustion). Retry once without the first model
             // preference so WordPress can select the next configured connector.
             $preference_sets[] = array_slice($preferences, 1);
         }
+        $preference_sets = array_values(array_unique($preference_sets, SORT_REGULAR));
         $errors = array();
 
         foreach ($preference_sets as $preference_set) {
@@ -8766,9 +9037,13 @@ register_activation_hook(__FILE__, array('LinguaRank_AI_Plugin', 'activate'));
 register_deactivation_hook(__FILE__, function () {
     if (function_exists('wp_unschedule_hook')) {
         wp_unschedule_hook(LinguaRank_AI_Plugin::CRON_HOOK);
+        wp_unschedule_hook(LinguaRank_AI_Plugin::REVIEW_CRON_HOOK);
     } else {
         wp_clear_scheduled_hook(LinguaRank_AI_Plugin::CRON_HOOK);
+        wp_clear_scheduled_hook(LinguaRank_AI_Plugin::REVIEW_CRON_HOOK);
     }
+    delete_option(LinguaRank_AI_Plugin::WORKER_LOCK_KEY);
+    delete_transient(LinguaRank_AI_Plugin::WORKER_COOLDOWN_KEY);
 });
 
 LinguaRank_AI_Plugin::instance();

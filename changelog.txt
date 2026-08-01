@@ -1,5 +1,12 @@
 LinguaRank AI changelog
 
+= 1.1.2 =
+* Added the locally bundled Manrope variable font for the admin interface without remote font requests.
+* Added paginated material browsing and server-side search for large existing sites.
+* Added a shared translation worker lock, cooldown, and bounded maintenance batches.
+* Simplified provider setup around WordPress AI Client with optional DeepSeek and OpenRouter backups.
+* Improved dynamic Polylang language detection, language cards, queue progress layout, help text, and translation catalog.
+
 = 1.1.1 =
 * Fixed translation of ACF blocks registered with custom namespaces such as theme/testimonial.
 * Added reliable ACF block detection through the ACF registry and field-reference attributes.

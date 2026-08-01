@@ -4,7 +4,7 @@ Tags: translation, multilingual, polylang, ai, seo
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,11 +36,17 @@ Large Gutenberg pages are split into smaller translation batches. The plugin pro
 
 Progress and the current stage are shown in the editor and in the LinguaRank AI dashboard.
 
+= Large sites and existing translations =
+
+The dashboard loads a limited, paginated set of source items and provides server-side search, so existing sites with hundreds or thousands of posts do not need to load every item at once. Bulk translations are processed sequentially. Background jobs use a shared worker lock and short cooldown to avoid launching many provider requests at the same time.
+
+Maintenance work, such as marking completed translations for review after glossary changes, runs in small batches. Existing Polylang translations are left in place unless an administrator explicitly translates or clears the related source item.
+
 = AI providers =
 
 WordPress AI Client is the recommended option on WordPress 7.0 and newer. It uses the provider configured under WordPress Settings > Connectors, so LinguaRank AI does not need to store that provider's key.
 
-You can also connect OpenAI, Google Gemini, DeepSeek, or OpenRouter directly. The first provider and the fallback order can be selected in the plugin settings. Direct provider keys can be entered in the admin area or defined as constants in `wp-config.php`.
+OpenAI and Google are configured through WordPress Settings > Connectors. DeepSeek and OpenRouter can be added in LinguaRank AI as optional direct backups. The first provider and fallback behavior can be selected in the plugin settings.
 
 = Translation tools =
 
@@ -62,7 +68,7 @@ AI translation can contain mistakes. Review important legal, financial, medical,
 * WordPress 7.0 or newer.
 * PHP 7.4 or newer.
 * Polylang installed and configured with the required languages.
-* A configured WordPress AI Client connector or at least one direct provider API key.
+* A configured WordPress AI Client connector or a DeepSeek/OpenRouter backup key.
 
 Yoast SEO and other recognized SEO fields are optional. The translation workflow still works when an SEO plugin is not installed.
 
@@ -72,7 +78,7 @@ LinguaRank AI does not run its own translation service. When an administrator st
 
 Depending on the selected settings, the request may include post content, titles, excerpts, selected SEO metadata, taxonomy or custom-field text, glossary instructions, and the target language. Images and other binary files are not sent for translation.
 
-Requests can be sent through WordPress AI Client or directly to one of these services:
+Requests can be sent through the provider selected in WordPress AI Client, or directly to the optional DeepSeek and OpenRouter backups. Common WordPress AI Client connectors include OpenAI and Google Gemini:
 
 * OpenAI: https://openai.com/policies/terms-of-use/ and https://openai.com/policies/privacy-policy/
 * Google Gemini: https://ai.google.dev/terms and https://policies.google.com/privacy
@@ -81,7 +87,7 @@ Requests can be sent through WordPress AI Client or directly to one of these ser
 
 No translation request is sent until an administrator configures a provider and starts a translation or enables automatic translation. LinguaRank AI does not load remote JavaScript, CSS, tracking pixels, advertisements, license checks, or plugin updates from these providers.
 
-Direct API keys are stored in the current WordPress database and are excluded from settings exports. When OpenSSL is available, saved keys are encrypted before storage. Keys managed by WordPress AI Client remain under WordPress Settings > Connectors.
+Direct DeepSeek and OpenRouter keys are stored in the current WordPress database and are excluded from settings exports. When OpenSSL is available, saved keys are encrypted before storage. OpenAI and Google keys remain under WordPress Settings > Connectors and are not stored by LinguaRank AI.
 
 == Installation ==
 
@@ -106,6 +112,10 @@ No. Polylang provides the language definitions and connects the translated WordP
 = Can it translate a long Gutenberg landing page? =
 
 Yes. Long pages are processed in smaller batches during one translation job. Gutenberg comments, block names, nesting, classes, IDs, links, and layout data are preserved and checked before saving.
+
+= Can I use it on a site with hundreds of existing posts? =
+
+Yes. The dashboard uses pagination and server-side search, bulk work runs sequentially, and maintenance tasks are split into bounded batches. For reliable unattended processing, make sure WP-Cron is enabled or triggered by a real server cron job.
 
 = Does it translate ACF blocks and fields? =
 
@@ -133,7 +143,18 @@ Translation requires sending selected site text to the AI provider chosen by the
 
 LinguaRank AI does not collect analytics, create an external LinguaRank account, or send data to a separate service operated by the plugin author.
 
+== Third-party assets ==
+
+The Manrope font is bundled locally for the LinguaRank AI admin interface. Copyright 2018 The Manrope Project Authors. Manrope is licensed under the SIL Open Font License 1.1; the full license is included at `assets/fonts/OFL.txt`. No font is loaded from a remote service.
+
 == Changelog ==
+
+= 1.1.2 =
+* Added the locally bundled Manrope variable font for the admin interface without remote font requests.
+* Added paginated material browsing and server-side search for sites with hundreds or thousands of posts.
+* Added a shared translation worker lock, cooldown, and bounded maintenance batches to prevent provider request bursts.
+* Simplified provider setup around WordPress AI Client with optional DeepSeek and OpenRouter backups.
+* Improved dynamic Polylang language detection, language cards, queue progress layout, help text, and translation catalog.
 
 = 1.1.1 =
 * Fixed translation of ACF blocks registered with custom namespaces such as theme/testimonial.
