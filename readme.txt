@@ -4,7 +4,7 @@ Tags: translation, multilingual, polylang, ai, seo
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -170,6 +170,12 @@ LinguaRank AI does not collect analytics, create an external LinguaRank account,
 The Manrope font is bundled locally for the LinguaRank AI admin interface. Copyright 2018 The Manrope Project Authors. Manrope is licensed under the SIL Open Font License 1.1; the full license is included at `assets/fonts/OFL.txt`. No font is loaded from a remote service.
 
 == Changelog ==
+
+= 1.2.2 =
+* Reorganized Settings into five focused sections with persistent navigation, change tracking, and responsive layouts.
+* Replaced the overview status-card grid with compact Connections and Translation summaries.
+* Added direct overview links to provider settings and translated materials.
+* Completed English, Russian, and Ukrainian labels for the refreshed interface.
 
 = 1.2.1 =
 * Added a cohesive admin design system based on the refreshed LinguaRank workspace concept.

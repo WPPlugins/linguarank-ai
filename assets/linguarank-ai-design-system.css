@@ -155,6 +155,24 @@ body.toplevel_page_linguarank-ai {
 .linguarank-ai-dashboard .linguarank-ai-connection-state.is-ready i {
     background: #5ce0a0;
     box-shadow: 0 0 0 3px rgba(92, 224, 160, 0.22);
+    animation: linguarank-ai-soft-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes linguarank-ai-soft-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 3px rgba(92, 224, 160, 0.2), 0 0 0 0 rgba(92, 224, 160, 0);
+        opacity: 0.92;
+    }
+    50% {
+        box-shadow: 0 0 0 4px rgba(92, 224, 160, 0.2), 0 0 0 8px rgba(92, 224, 160, 0.08);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .linguarank-ai-dashboard .linguarank-ai-connection-state.is-ready i {
+        animation: none;
+    }
 }
 
 .linguarank-ai-dashboard .linguarank-ai-version {
@@ -168,6 +186,56 @@ body.toplevel_page_linguarank-ai {
 .linguarank-ai-dashboard .linguarank-ai-version a:focus {
     color: inherit;
     text-decoration: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-notice-stack {
+    display: grid;
+    gap: 10px;
+    margin: -8px 0 18px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-notice-stack:empty {
+    display: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .notice,
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .updated,
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .error {
+    position: relative;
+    margin: 0;
+    padding: 16px 48px 16px 18px;
+    border: 1px solid var(--lr-line);
+    border-left: 3px solid var(--lr-primary);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--lr-copy);
+    box-shadow: 0 12px 28px -24px rgba(13, 58, 42, .75);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .notice-warning { border-left-color: var(--lr-warning); }
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .notice-error,
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .error { border-left-color: var(--lr-danger); }
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .notice-success { border-left-color: var(--lr-success); }
+
+.linguarank-ai-dashboard .linguarank-ai-notice-stack p {
+    margin: 0 0 10px;
+    color: inherit;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-notice-stack p:last-child { margin-bottom: 0; }
+
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .button {
+    min-height: 36px;
+    margin-right: 7px;
+    border-radius: 9px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-notice-stack .notice-dismiss {
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
 }
 
 .linguarank-ai-dashboard .linguarank-ai-section-tabs {
@@ -288,6 +356,658 @@ body.toplevel_page_linguarank-ai {
     font-size: 17px;
     font-weight: 800;
     line-height: 1.35;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-overview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-group {
+    overflow: hidden;
+    padding: 0 28px;
+    border: 1px solid var(--lr-line);
+    border-radius: 20px;
+    background: var(--lr-surface);
+    box-shadow: 0 12px 32px rgba(25, 78, 57, .05);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-group > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 72px;
+    gap: 18px;
+    border-bottom: 1px solid var(--lr-line-soft, #e7eee9);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-group h2 {
+    margin: 0;
+    color: var(--lr-accent);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-group header a {
+    color: var(--lr-accent);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-group header a:hover,
+.linguarank-ai-dashboard .linguarank-ai-status-group header a:focus-visible {
+    color: var(--lr-accent-strong, #075f44);
+    text-decoration: underline;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-row {
+    display: grid;
+    grid-template-columns: minmax(130px, .8fr) minmax(0, 1.2fr);
+    align-items: center;
+    min-height: 70px;
+    gap: 20px;
+    border-bottom: 1px solid var(--lr-line-soft, #e7eee9);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-row:last-child {
+    border-bottom: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-row > span {
+    min-width: 0;
+    color: var(--lr-muted);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-row strong {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    gap: 10px;
+    color: var(--lr-ink);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-row strong i {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #b7c4bd;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-status-row strong.is-good i { background: var(--lr-success); }
+.linguarank-ai-dashboard .linguarank-ai-status-row strong.is-warning { color: #946517; }
+.linguarank-ai-dashboard .linguarank-ai-status-row strong.is-warning i { background: var(--lr-warning); }
+.linguarank-ai-dashboard .linguarank-ai-status-row strong.is-danger { color: var(--lr-danger); }
+.linguarank-ai-dashboard .linguarank-ai-status-row strong.is-danger i { background: var(--lr-danger); }
+.linguarank-ai-dashboard .linguarank-ai-status-row strong.is-muted { color: #899b92; }
+
+.linguarank-ai-dashboard .linguarank-ai-target-flags {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-flag-image {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 16px;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid rgba(18, 35, 27, .12);
+    border-radius: 3px;
+    background: #edf3ef;
+    object-fit: cover;
+    vertical-align: middle;
+    box-shadow: 0 1px 3px rgba(18, 35, 27, .08);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-flag-image.is-placeholder {
+    position: relative;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-flag-image.is-placeholder::after {
+    position: absolute;
+    inset: 4px 8px;
+    border-radius: 50%;
+    background: #9bada3;
+    content: "";
+}
+
+/* Materials workspace. */
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-panel {
+    overflow: visible;
+    padding: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-materials-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 22px 26px;
+    border-bottom: 1px solid var(--lr-line);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-materials-title,
+.linguarank-ai-dashboard .linguarank-ai-material-filters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-materials-title h2 {
+    margin: 0;
+    color: var(--lr-heading);
+    font-size: 20px;
+    line-height: 1.25;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-materials-title > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: #edf4ef;
+    color: #6f887c;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-filters {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-filters button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    gap: 8px;
+    padding: 7px 13px;
+    border: 1px solid var(--lr-line);
+    border-radius: 11px;
+    background: #fff;
+    color: var(--lr-muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-filters button:hover,
+.linguarank-ai-dashboard .linguarank-ai-material-filters button:focus-visible,
+.linguarank-ai-dashboard .linguarank-ai-material-filters button.is-active {
+    border-color: var(--lr-primary);
+    background: #f0f8f3;
+    color: var(--lr-primary-hover);
+    outline: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-filters button strong {
+    min-width: 21px;
+    padding: 2px 6px;
+    border-radius: 7px;
+    background: #f0f4f1;
+    color: #8aa095;
+    font-size: 11px;
+    text-align: center;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-material-navigation {
+    margin: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: #fbfdfc;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table {
+    table-layout: fixed;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table thead th {
+    height: 52px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--lr-line);
+    background: #f7faf8;
+    color: #84988e;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table th:nth-child(2) { width: 26%; }
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table th:nth-child(3) { width: 34%; }
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table th:nth-child(4) { width: 22%; }
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table th:nth-child(5) { width: 168px; }
+
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table tbody td {
+    padding: 20px 14px;
+    border-bottom: 1px solid var(--lr-line);
+    background: #fff;
+    vertical-align: middle;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-cell > strong a {
+    color: var(--lr-heading);
+    font-size: 14px;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-cell > strong a:hover,
+.linguarank-ai-dashboard .linguarank-ai-material-cell > strong a:focus-visible {
+    color: var(--lr-primary);
+    text-decoration: underline;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-cell .linguarank-ai-row-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 7px;
+    color: #8a9d93;
+    font-size: 12px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-cell .linguarank-ai-row-meta i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #c6d1cb;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-status-shell {
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-status-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-status-list li {
+    display: flex;
+    flex: 1 1 150px;
+    min-width: 0;
+    max-width: 220px;
+    min-height: 42px;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 11px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-language-name {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 7px;
+    font-weight: 650;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-language-name > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-source-language {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-language-flag .linguarank-ai-flag-image.is-picker {
+    width: 28px;
+    height: 19px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-checkbox .linguarank-ai-flag-image {
+    margin: 0 6px 0 2px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-status-pill {
+    min-width: 0;
+    min-height: 22px;
+    margin-left: auto;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-ok {
+    border-color: #cae7d5;
+    background: #f3fbf6;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-warn {
+    border-color: #eddbac;
+    background: #fffaf0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-translations-cell .linguarank-ai-error {
+    border-color: #f1caca;
+    background: #fff5f5;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell > strong {
+    display: block;
+    margin-bottom: 7px;
+    color: #8a9d93;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell > strong.is-ready,
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell > strong.is-running { color: var(--lr-primary); }
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell > strong.is-error { color: var(--lr-danger); }
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress-holder {
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress-message {
+    display: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-actions {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-actions > .button {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 100px;
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-menu {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-menu > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--lr-line);
+    border-radius: 11px;
+    background: #fff;
+    color: var(--lr-muted);
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: 0;
+    list-style: none;
+    cursor: pointer;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-menu > summary::-webkit-details-marker { display: none; }
+
+.linguarank-ai-dashboard .linguarank-ai-row-menu[open] > summary,
+.linguarank-ai-dashboard .linguarank-ai-row-menu > summary:hover,
+.linguarank-ai-dashboard .linguarank-ai-row-menu > summary:focus-visible {
+    border-color: var(--lr-primary);
+    color: var(--lr-primary);
+    outline: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-menu > div {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    right: 0;
+    display: grid;
+    min-width: 210px;
+    padding: 8px;
+    border: 1px solid var(--lr-line);
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 18px 38px rgba(17, 52, 38, .14);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-menu a,
+.linguarank-ai-dashboard .linguarank-ai-row-menu button {
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--lr-copy);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-menu a:hover,
+.linguarank-ai-dashboard .linguarank-ai-row-menu button:hover,
+.linguarank-ai-dashboard .linguarank-ai-row-menu a:focus-visible,
+.linguarank-ai-dashboard .linguarank-ai-row-menu button:focus-visible {
+    background: #f1f7f3;
+    color: var(--lr-primary);
+    outline: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-menu .is-danger { color: var(--lr-danger); }
+
+.linguarank-ai-dashboard [data-linguarank-ai-material-state][hidden] {
+    display: none !important;
+}
+
+/* Queue workspace. */
+.linguarank-ai-dashboard .linguarank-ai-queue-hero {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 14px;
+    padding: 24px 28px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--lr-primary-dark) 0%, #146345 100%);
+    color: #eaf5ee;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-ring {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: conic-gradient(#5ce0a0 0 var(--linguarank-ai-queue-progress), rgba(255,255,255,.15) var(--linguarank-ai-queue-progress) 100%);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-ring span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #0f4732;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-hero > div:nth-child(2) {
+    display: grid;
+    gap: 6px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-hero small {
+    color: #8fc6ab;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-hero h2,
+.linguarank-ai-dashboard .linguarank-ai-queue-hero p {
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-hero h2 {
+    color: #fff;
+    font-size: 20px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-hero p {
+    color: #b6d7c6;
+    font-size: 12.5px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-hero > strong {
+    padding: 8px 13px;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 999px;
+    background: rgba(255,255,255,.1);
+    color: #cfeadd;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-panel {
+    overflow: hidden;
+    padding: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-panel .linguarank-ai-bulk-toolbar {
+    margin: 0;
+    padding: 14px 22px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-panel .linguarank-ai-queue-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-panel .linguarank-ai-queue-card {
+    display: grid;
+    grid-template-columns: 22px 30px minmax(150px, 1.35fr) minmax(170px, 1fr) 112px;
+    align-items: center;
+    gap: 14px;
+    min-height: 76px;
+    padding: 14px 22px;
+    border: 0;
+    border-bottom: 1px solid #eef3f0;
+    border-radius: 0;
+    background: #fff;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-panel .linguarank-ai-queue-card.is-running {
+    background: #f6fbf8;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-position {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 25px;
+    border-radius: 7px;
+    background: #f1f5f2;
+    color: #8a9b92;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-card.is-running .linguarank-ai-queue-position {
+    background: #dff3e7;
+    color: var(--lr-primary);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-copy {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-copy > strong {
+    overflow: hidden;
+    color: var(--lr-heading);
+    font-size: 13.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-copy small {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #8b9c93;
+    font-size: 11.5px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-copy i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #ced9d3;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-card > .linguarank-ai-progress-holder {
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-card > .button {
+    width: 100%;
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-panel > footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 15px 22px;
+    color: #8b9c93;
+    font-size: 12px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-queue-panel > footer strong {
+    color: #5d7a6c;
+    font-weight: 650;
 }
 
 .linguarank-ai-dashboard .linguarank-ai-dashboard-grid {
@@ -738,6 +1458,315 @@ body.toplevel_page_linguarank-ai {
     text-transform: none;
 }
 
+/* Settings workspace. */
+.linguarank-ai-dashboard #linguarank-ai-settings > .linguarank-ai-settings-panel {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading {
+    align-items: flex-end;
+    margin-bottom: 16px;
+    padding: 2px 2px 0;
+    border: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading-copy {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading-copy h2 {
+    font-size: 22px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading-copy > span {
+    max-width: 720px;
+    color: var(--lr-muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 10px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading-actions > span {
+    color: var(--lr-muted);
+    font-size: 12.5px;
+    font-weight: 650;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading-actions > span strong {
+    color: var(--lr-heading);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading-actions.has-changes > span strong {
+    color: var(--lr-warning);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-heading-actions .button {
+    min-width: 112px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-workspace {
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-workspace[hidden],
+.linguarank-ai-dashboard .linguarank-ai-settings-section[hidden],
+.linguarank-ai-dashboard .linguarank-ai-settings-source[hidden] {
+    display: none !important;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav {
+    position: sticky;
+    top: 42px;
+    display: grid;
+    gap: 3px;
+    padding: 10px;
+    border: 1px solid var(--lr-line);
+    border-radius: 18px;
+    background: var(--lr-surface);
+    box-shadow: 0 18px 40px -36px rgba(13, 58, 42, 0.85);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    min-height: 62px;
+    padding: 11px 12px;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--lr-copy);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button:hover,
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button:focus-visible {
+    background: #f7faf8;
+    color: var(--lr-primary-hover);
+    outline: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button.is-active {
+    background: #f0f8f3;
+    color: var(--lr-primary-hover);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button > i {
+    align-self: stretch;
+    width: 3px;
+    border-radius: 99px;
+    background: transparent;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button.is-active > i {
+    background: var(--lr-primary);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button > span {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button strong {
+    color: currentColor;
+    font-size: 13.5px;
+    font-weight: 750;
+    letter-spacing: 0;
+    line-height: 1.35;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button small {
+    overflow-wrap: anywhere;
+    color: #899b92;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button.is-active small {
+    color: var(--lr-muted);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button em {
+    min-width: 25px;
+    padding: 3px 7px;
+    border-radius: 7px;
+    background: var(--lr-bg);
+    color: #82958b;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    text-align: center;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-nav > button.is-active em {
+    background: #dcefe4;
+    color: var(--lr-primary);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-chain {
+    display: grid;
+    gap: 6px;
+    margin: 8px 6px 4px;
+    padding: 14px;
+    border: 1px solid #deede4;
+    border-radius: 13px;
+    background: #f1f8f4;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-chain strong {
+    color: var(--lr-primary);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-chain span {
+    overflow-wrap: anywhere;
+    color: #315b49;
+    font-size: 12.5px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-sections {
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section {
+    padding: 24px 26px;
+    border: 1px solid var(--lr-line);
+    border-radius: 18px;
+    background: var(--lr-surface);
+    box-shadow: 0 18px 40px -36px rgba(13, 58, 42, 0.85);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section.is-active {
+    display: grid;
+    gap: 18px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section > header {
+    display: grid;
+    gap: 6px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #eef3f0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section > header h3,
+.linguarank-ai-dashboard .linguarank-ai-settings-section > header p {
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section > header h3 {
+    color: var(--lr-heading);
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section > header p {
+    max-width: 680px;
+    color: var(--lr-muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 18px;
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section-fields > * {
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section-fields > .linguarank-ai-wide-field,
+.linguarank-ai-dashboard .linguarank-ai-settings-section-fields > .linguarank-ai-fieldset,
+.linguarank-ai-dashboard .linguarank-ai-settings-section-fields > .linguarank-ai-language-picker,
+.linguarank-ai-dashboard .linguarank-ai-settings-section-fields > .linguarank-ai-advanced-settings,
+.linguarank-ai-dashboard .linguarank-ai-settings-section-fields > .linguarank-ai-api-zone {
+    grid-column: 1 / -1;
+}
+
+.linguarank-ai-dashboard [data-linguarank-ai-settings-panel="providers"] .linguarank-ai-api-zone {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.linguarank-ai-dashboard [data-linguarank-ai-settings-panel="providers"] .linguarank-ai-secure-note {
+    margin: 0;
+}
+
+.linguarank-ai-dashboard [data-linguarank-ai-settings-panel="providers"] .linguarank-ai-provider-grid + .linguarank-ai-custom-provider {
+    margin-top: 0;
+}
+
+.linguarank-ai-dashboard [data-linguarank-ai-settings-panel="advanced"] .linguarank-ai-advanced-settings {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.linguarank-ai-dashboard [data-linguarank-ai-settings-panel="advanced"] .linguarank-ai-advanced-settings > summary {
+    display: none;
+}
+
+.linguarank-ai-dashboard [data-linguarank-ai-settings-panel="advanced"] .linguarank-ai-advanced-grid {
+    padding: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-footer-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--lr-line);
+    border-radius: 14px;
+    background: var(--lr-surface);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-footer-actions .submit {
+    margin: 0;
+    padding: 0;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-tools-row,
+.linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-diagnostics-card {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--lr-line);
+    border-radius: 14px;
+    background: var(--lr-surface);
+}
+
 @media (max-width: 1180px) {
     .linguarank-ai-dashboard .linguarank-ai-health-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -750,6 +1779,10 @@ body.toplevel_page_linguarank-ai {
     .linguarank-ai-dashboard .linguarank-ai-provider-grid,
     .linguarank-ai-dashboard .linguarank-ai-language-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-workspace {
+        grid-template-columns: 230px minmax(0, 1fr);
     }
 }
 
@@ -768,6 +1801,37 @@ body.toplevel_page_linguarank-ai {
     .linguarank-ai-dashboard .linguarank-ai-visual-grid,
     .linguarank-ai-dashboard .linguarank-ai-media-list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-nav {
+        position: static;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-chain {
+        grid-column: 1 / -1;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-status-overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-materials-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-material-filters {
+        justify-content: flex-start;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-queue-panel .linguarank-ai-queue-card {
+        grid-template-columns: 22px 28px minmax(140px, 1fr) minmax(150px, .85fr) 100px;
+        gap: 10px;
     }
 }
 
@@ -807,6 +1871,95 @@ body.toplevel_page_linguarank-ai {
     .linguarank-ai-dashboard .linguarank-ai-material-page-state,
     .linguarank-ai-dashboard .linguarank-ai-panel-heading {
         align-items: stretch;
+        flex-direction: column;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-heading {
+        gap: 14px;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-heading-actions {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-section {
+        padding: 20px;
+        border-radius: 16px;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-section-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-section-fields > * {
+        grid-column: 1 / -1;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-status-group {
+        padding: 0 18px;
+        border-radius: 16px;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-status-row {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        min-height: 0;
+        gap: 6px;
+        padding: 16px 0;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-status-row strong {
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-materials-heading {
+        padding: 18px;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-material-filters {
+        width: 100%;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-material-filters button {
+        flex: 1 1 calc(50% - 5px);
+        justify-content: space-between;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-queue-hero {
+        grid-template-columns: 72px minmax(0, 1fr);
+        gap: 18px;
+        padding: 20px;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-queue-ring {
+        width: 68px;
+        height: 68px;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-queue-ring span {
+        width: 52px;
+        height: 52px;
+        font-size: 15px;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-queue-hero > strong {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-queue-panel .linguarank-ai-queue-card {
+        grid-template-columns: 22px 28px minmax(0, 1fr) 108px;
+        align-items: start;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-queue-card > .linguarank-ai-progress-holder {
+        grid-column: 3 / 5;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-queue-panel > footer {
+        align-items: flex-start;
         flex-direction: column;
     }
 
@@ -870,6 +2023,19 @@ body.toplevel_page_linguarank-ai {
 
     .linguarank-ai-dashboard .linguarank-ai-connection-state,
     .linguarank-ai-dashboard .linguarank-ai-version {
+        width: 100%;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-nav {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-heading-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-settings-heading-actions .button {
         width: 100%;
     }
 }

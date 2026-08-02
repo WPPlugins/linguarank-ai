@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LinguaRank AI
  * Description: AI translation and SEO localization for Polylang, Gutenberg, Elementor, and ACF, with provider fallback.
- * Version: 1.2.1
+ * Version: 1.2.2
  * Author: irbiscss
  * Author URI: https://profiles.wordpress.org/irbiscss/
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LINGUARANK_AI_VERSION', '1.2.1');
+define('LINGUARANK_AI_VERSION', '1.2.2');
 define('LINGUARANK_AI_PLUGIN_FILE', __FILE__);
 define('LINGUARANK_AI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LINGUARANK_AI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -275,7 +275,8 @@ final class LinguaRank_AI_Plugin {
             'uk' => array(
                 'label' => 'Українська',
                 'native' => 'Українська',
-                'flag' => '🇺🇦',
+                'flag' => '',
+                'flag_code' => 'ua',
                 'hreflang' => 'uk',
                 'target' => 'Ukrainian',
                 'locale' => 'uk_UA',
@@ -283,7 +284,8 @@ final class LinguaRank_AI_Plugin {
             'ru' => array(
                 'label' => 'Русский',
                 'native' => 'Русский',
-                'flag' => '🇷🇺',
+                'flag' => '',
+                'flag_code' => 'ru',
                 'hreflang' => 'ru',
                 'target' => 'Russian',
                 'locale' => 'ru_RU',
@@ -291,7 +293,8 @@ final class LinguaRank_AI_Plugin {
             'en' => array(
                 'label' => 'English',
                 'native' => 'English',
-                'flag' => '🇬🇧',
+                'flag' => '',
+                'flag_code' => 'us',
                 'hreflang' => 'en',
                 'target' => 'English',
                 'locale' => 'en_US',
@@ -299,7 +302,8 @@ final class LinguaRank_AI_Plugin {
             'pl' => array(
                 'label' => 'Polski',
                 'native' => 'Polski',
-                'flag' => '🇵🇱',
+                'flag' => '',
+                'flag_code' => 'pl',
                 'hreflang' => 'pl',
                 'target' => 'Polish',
                 'locale' => 'pl_PL',
@@ -309,25 +313,25 @@ final class LinguaRank_AI_Plugin {
 
     private function language_presets() {
         return array(
-            'tr' => array('native' => 'Türkçe', 'target' => 'Turkish', 'locale' => 'tr_TR', 'flag' => '🇹🇷'),
-            'de' => array('native' => 'Deutsch', 'target' => 'German', 'locale' => 'de_DE', 'flag' => '🇩🇪'),
-            'fr' => array('native' => 'Français', 'target' => 'French', 'locale' => 'fr_FR', 'flag' => '🇫🇷'),
-            'es' => array('native' => 'Español', 'target' => 'Spanish', 'locale' => 'es_ES', 'flag' => '🇪🇸'),
-            'it' => array('native' => 'Italiano', 'target' => 'Italian', 'locale' => 'it_IT', 'flag' => '🇮🇹'),
-            'pt' => array('native' => 'Português', 'target' => 'Portuguese', 'locale' => 'pt_PT', 'flag' => '🇵🇹'),
-            'pt-br' => array('native' => 'Português do Brasil', 'target' => 'Brazilian Portuguese', 'locale' => 'pt_BR', 'flag' => '🇧🇷'),
-            'nl' => array('native' => 'Nederlands', 'target' => 'Dutch', 'locale' => 'nl_NL', 'flag' => '🇳🇱'),
-            'cs' => array('native' => 'Čeština', 'target' => 'Czech', 'locale' => 'cs_CZ', 'flag' => '🇨🇿'),
-            'sk' => array('native' => 'Slovenčina', 'target' => 'Slovak', 'locale' => 'sk_SK', 'flag' => '🇸🇰'),
-            'ro' => array('native' => 'Română', 'target' => 'Romanian', 'locale' => 'ro_RO', 'flag' => '🇷🇴'),
-            'bg' => array('native' => 'Български', 'target' => 'Bulgarian', 'locale' => 'bg_BG', 'flag' => '🇧🇬'),
-            'hu' => array('native' => 'Magyar', 'target' => 'Hungarian', 'locale' => 'hu_HU', 'flag' => '🇭🇺'),
-            'el' => array('native' => 'Ελληνικά', 'target' => 'Greek', 'locale' => 'el_GR', 'flag' => '🇬🇷'),
-            'ar' => array('native' => 'العربية', 'target' => 'Arabic', 'locale' => 'ar', 'flag' => '🇸🇦'),
-            'he' => array('native' => 'עברית', 'target' => 'Hebrew', 'locale' => 'he_IL', 'flag' => '🇮🇱'),
-            'zh' => array('native' => '中文', 'target' => 'Chinese', 'locale' => 'zh_CN', 'flag' => '🇨🇳'),
-            'ja' => array('native' => '日本語', 'target' => 'Japanese', 'locale' => 'ja', 'flag' => '🇯🇵'),
-            'ko' => array('native' => '한국어', 'target' => 'Korean', 'locale' => 'ko_KR', 'flag' => '🇰🇷'),
+            'tr' => array('native' => 'Türkçe', 'target' => 'Turkish', 'locale' => 'tr_TR', 'flag_code' => 'tr'),
+            'de' => array('native' => 'Deutsch', 'target' => 'German', 'locale' => 'de_DE', 'flag_code' => 'de'),
+            'fr' => array('native' => 'Français', 'target' => 'French', 'locale' => 'fr_FR', 'flag_code' => 'fr'),
+            'es' => array('native' => 'Español', 'target' => 'Spanish', 'locale' => 'es_ES', 'flag_code' => 'es'),
+            'it' => array('native' => 'Italiano', 'target' => 'Italian', 'locale' => 'it_IT', 'flag_code' => 'it'),
+            'pt' => array('native' => 'Português', 'target' => 'Portuguese', 'locale' => 'pt_PT', 'flag_code' => 'pt'),
+            'pt-br' => array('native' => 'Português do Brasil', 'target' => 'Brazilian Portuguese', 'locale' => 'pt_BR', 'flag_code' => 'br'),
+            'nl' => array('native' => 'Nederlands', 'target' => 'Dutch', 'locale' => 'nl_NL', 'flag_code' => 'nl'),
+            'cs' => array('native' => 'Čeština', 'target' => 'Czech', 'locale' => 'cs_CZ', 'flag_code' => 'cz'),
+            'sk' => array('native' => 'Slovenčina', 'target' => 'Slovak', 'locale' => 'sk_SK', 'flag_code' => 'sk'),
+            'ro' => array('native' => 'Română', 'target' => 'Romanian', 'locale' => 'ro_RO', 'flag_code' => 'ro'),
+            'bg' => array('native' => 'Български', 'target' => 'Bulgarian', 'locale' => 'bg_BG', 'flag_code' => 'bg'),
+            'hu' => array('native' => 'Magyar', 'target' => 'Hungarian', 'locale' => 'hu_HU', 'flag_code' => 'hu'),
+            'el' => array('native' => 'Ελληνικά', 'target' => 'Greek', 'locale' => 'el_GR', 'flag_code' => 'gr'),
+            'ar' => array('native' => 'العربية', 'target' => 'Arabic', 'locale' => 'ar', 'flag_code' => 'sa'),
+            'he' => array('native' => 'עברית', 'target' => 'Hebrew', 'locale' => 'he_IL', 'flag_code' => 'il'),
+            'zh' => array('native' => '中文', 'target' => 'Chinese', 'locale' => 'zh_CN', 'flag_code' => 'cn'),
+            'ja' => array('native' => '日本語', 'target' => 'Japanese', 'locale' => 'ja', 'flag_code' => 'jp'),
+            'ko' => array('native' => '한국어', 'target' => 'Korean', 'locale' => 'ko_KR', 'flag_code' => 'kr'),
         );
     }
 
@@ -367,18 +371,96 @@ final class LinguaRank_AI_Plugin {
         return $native ? $native : strtoupper($code);
     }
 
-    private function flag_label_from_code($flag_code, $fallback = '') {
-        $flag_code = strtolower(preg_replace('/[^a-z]/', '', (string) $flag_code));
-        if (strlen($flag_code) !== 2) {
-            return $fallback ? $fallback : strtoupper($flag_code);
+    private function language_flag_country_code($code, $info = array()) {
+        $code = $this->normalize_language_code($code);
+        $info = is_array($info) ? $info : array();
+        $country_map = array(
+            'ar' => 'sa',
+            'cs' => 'cz',
+            'el' => 'gr',
+            'en' => 'us',
+            'he' => 'il',
+            'ja' => 'jp',
+            'ko' => 'kr',
+            'uk' => 'ua',
+            'vi' => 'vn',
+            'zh' => 'cn',
+            'zh-cn' => 'cn',
+            'zh-tw' => 'tw',
+        );
+
+        if (isset($country_map[$code])) {
+            return $country_map[$code];
         }
 
-        $emoji = '';
-        foreach (str_split(strtoupper($flag_code)) as $letter) {
-            $emoji .= html_entity_decode('&#' . (127397 + ord($letter)) . ';', ENT_NOQUOTES, 'UTF-8');
+        $flag_code = strtolower(preg_replace('/[^a-z]/', '', (string) ($info['flag_code'] ?? '')));
+        if (strlen($flag_code) === 2) {
+            return $flag_code;
         }
 
-        return $emoji;
+        $locale = str_replace('-', '_', (string) ($info['locale'] ?? ''));
+        if (preg_match('/_([A-Za-z]{2})$/', $locale, $matches)) {
+            return strtolower($matches[1]);
+        }
+
+        $primary = strtolower((string) strtok($code, '-'));
+        return strlen($primary) === 2 ? $primary : '';
+    }
+
+    private function language_flag_url($code, $info = array()) {
+        $code = $this->normalize_language_code($code);
+
+        // English uses a deterministic US flag so regional-indicator emoji never split into "E N".
+        if ($code !== 'en' && function_exists('PLL')) {
+            $polylang = PLL();
+            if (is_object($polylang) && isset($polylang->model) && is_object($polylang->model) && method_exists($polylang->model, 'get_language')) {
+                $language = $polylang->model->get_language($code);
+                if (is_object($language)) {
+                    if (method_exists($language, 'get_display_flag_url')) {
+                        $flag_url = (string) $language->get_display_flag_url();
+                    } else {
+                        $flag_url = (string) ($language->flag_url ?? '');
+                    }
+                    if ($flag_url !== '') {
+                        return esc_url_raw($flag_url);
+                    }
+                }
+            }
+        }
+
+        $country_code = $this->language_flag_country_code($code, $info);
+        if ($country_code !== '' && defined('POLYLANG_DIR')) {
+            $flag_file = trailingslashit(POLYLANG_DIR) . 'flags/' . $country_code . '.png';
+            if (is_readable($flag_file)) {
+                return esc_url_raw(plugins_url('flags/' . $country_code . '.png', trailingslashit(POLYLANG_DIR) . 'polylang.php'));
+            }
+        }
+
+        return '';
+    }
+
+    private function render_language_flag($code, $info = array(), $class = '') {
+        $info = is_array($info) ? $info : array();
+        $name = trim((string) ($info['native'] ?? $info['label'] ?? strtoupper((string) $code)));
+        $flag_url = $this->language_flag_url($code, $info);
+        $classes = trim('linguarank-ai-flag-image ' . sanitize_html_class($class));
+
+        if ($flag_url === '') {
+            return '<span class="linguarank-ai-flag-image is-placeholder" role="img" aria-label="' . esc_attr($name) . '" title="' . esc_attr($name) . '"></span>';
+        }
+
+        return '<img class="' . esc_attr($classes) . '" src="' . esc_url($flag_url) . '" alt="' . esc_attr($name) . '" title="' . esc_attr($name) . '" width="24" height="16" loading="lazy" decoding="async">';
+    }
+
+    private function render_language_inline($code, $info = array(), $show_name = true, $class = '') {
+        $info = is_array($info) ? $info : array();
+        $name = trim((string) ($info['native'] ?? $info['label'] ?? strtoupper((string) $code)));
+        $classes = trim('linguarank-ai-inline-language ' . sanitize_html_class($class));
+        $html = '<span class="' . esc_attr($classes) . '">' . $this->render_language_flag($code, $info);
+        if ($show_name) {
+            $html .= '<span>' . esc_html($name) . '</span>';
+        }
+        return $html . '</span>';
     }
 
     private function language_info_from_preset($code, $preset) {
@@ -392,15 +474,14 @@ final class LinguaRank_AI_Plugin {
             $flag_code = strtolower((string) $preset['flag']);
         }
 
-        $flag = trim((string) ($preset['flag_emoji'] ?? ''));
-        if ($flag === '') {
-            $flag = $this->flag_label_from_code($flag_code ?: $code, strtoupper($code));
+        if ($flag_code === '') {
+            $flag_code = $this->language_flag_country_code($code, array('locale' => $locale));
         }
 
         return array(
             'label' => sanitize_text_field($native),
             'native' => sanitize_text_field($native),
-            'flag' => sanitize_text_field($flag),
+            'flag' => '',
             'flag_code' => sanitize_key($flag_code),
             'hreflang' => sanitize_text_field(str_replace('_', '-', $preset['hreflang'] ?? $code)),
             'target' => sanitize_text_field($target),
@@ -575,12 +656,16 @@ final class LinguaRank_AI_Plugin {
                 $native = trim((string) ($parts[1] ?? ($preset['native'] ?? strtoupper($code))));
                 $target = trim((string) ($parts[2] ?? ($preset['target'] ?? $native)));
                 $locale = trim((string) ($parts[3] ?? ($preset['locale'] ?? str_replace('-', '_', $code))));
-                $flag = trim((string) ($parts[4] ?? ($preset['flag'] ?? strtoupper($code))));
+                $flag_code = sanitize_key($parts[4] ?? ($preset['flag_code'] ?? ''));
+                if ($flag_code === '') {
+                    $flag_code = $this->language_flag_country_code($code, array('locale' => $locale));
+                }
 
                 $items[$code] = array(
                     'label' => sanitize_text_field($native),
                     'native' => sanitize_text_field($native),
-                    'flag' => sanitize_text_field($flag),
+                    'flag' => '',
+                    'flag_code' => sanitize_key($flag_code),
                     'hreflang' => sanitize_text_field(str_replace('_', '-', $code)),
                     'target' => sanitize_text_field($target),
                     'locale' => sanitize_text_field($locale),
@@ -605,12 +690,19 @@ final class LinguaRank_AI_Plugin {
                 $native = trim((string) ($info['native'] ?? $info['label'] ?? $preset['native'] ?? strtoupper($code)));
                 $target = trim((string) ($info['target'] ?? $preset['target'] ?? $native));
                 $locale = trim((string) ($info['locale'] ?? $preset['locale'] ?? str_replace('-', '_', $code)));
-                $flag = trim((string) ($info['flag'] ?? $preset['flag'] ?? strtoupper($code)));
+                $flag_code = sanitize_key($info['flag_code'] ?? $preset['flag_code'] ?? '');
+                if ($flag_code === '' && !empty($info['flag']) && preg_match('/^[a-z]{2,5}$/i', (string) $info['flag'])) {
+                    $flag_code = sanitize_key($info['flag']);
+                }
+                if ($flag_code === '') {
+                    $flag_code = $this->language_flag_country_code($code, array('locale' => $locale));
+                }
 
                 $items[$code] = array(
                     'label' => sanitize_text_field($native),
                     'native' => sanitize_text_field($native),
-                    'flag' => sanitize_text_field($flag),
+                    'flag' => '',
+                    'flag_code' => sanitize_key($flag_code),
                     'hreflang' => sanitize_text_field($info['hreflang'] ?? str_replace('_', '-', $code)),
                     'target' => sanitize_text_field($target),
                     'locale' => sanitize_text_field($locale),
@@ -659,7 +751,7 @@ final class LinguaRank_AI_Plugin {
                 $info['native'] ?? strtoupper($code),
                 $info['target'] ?? ($info['native'] ?? strtoupper($code)),
                 $info['locale'] ?? str_replace('-', '_', $code),
-                $info['flag'] ?? strtoupper($code),
+                $info['flag_code'] ?? $this->language_flag_country_code($code, $info),
             ));
         }
 
@@ -1553,6 +1645,8 @@ final class LinguaRank_AI_Plugin {
             $items[] = array(
                 'language' => $language,
                 'flag' => $info['flag'],
+                'flag_code' => $info['flag_code'] ?? '',
+                'locale' => $info['locale'] ?? '',
                 'native' => $info['native'],
                 'status' => $status,
                 'label' => $status_label,
@@ -1581,7 +1675,7 @@ final class LinguaRank_AI_Plugin {
         <ul class="linguarank-ai-status-list">
             <?php foreach ($items as $item) : ?>
                 <li class="<?php echo esc_attr($item['class']); ?>">
-                    <span class="linguarank-ai-language-name"><?php echo esc_html(trim($item['flag'] . ' ' . $item['native'])); ?></span>
+                    <?php echo wp_kses($this->render_language_inline($item['language'], $item, true, 'linguarank-ai-language-name'), $this->allowed_admin_html()); ?>
                     <strong class="linguarank-ai-status-pill <?php echo esc_attr($item['class']); ?>"><?php echo esc_html($item['label']); ?></strong>
                     <?php if (!empty($item['edit_link']) && $item['status'] !== 'source') : ?>
                         <a class="linguarank-ai-post-link" href="<?php echo esc_url($item['edit_link']); ?>">#<?php echo esc_html($item['translation_post_id']); ?></a>
@@ -2847,6 +2941,34 @@ final class LinguaRank_AI_Plugin {
                 'tab_compatibility' => 'Compatibility',
                 'header_api_ready' => 'AI ready',
                 'header_api_setup' => 'Set up AI',
+                'dashboard_connections' => 'Connections',
+                'dashboard_translation' => 'Translation',
+                'dashboard_configure' => 'Configure',
+                'dashboard_open' => 'Open',
+                'dashboard_ready_ratio' => '%1$d of %2$d',
+                'material_filter_all' => 'All',
+                'material_filter_need' => 'Needs translation',
+                'material_filter_errors' => 'With errors',
+                'material_filter_ready' => 'Ready',
+                'material_state_running' => 'Translation in progress',
+                'material_state_waiting' => 'Waiting to start',
+                'material_state_ready' => 'Ready for review',
+                'material_state_error' => 'Provider error',
+                'material_more_actions' => 'More actions',
+                'material_open_site' => 'Open on site',
+                'queue_activity_summary' => '%1$d active, %2$d errors',
+                'settings_changes' => 'Changes:',
+                'settings_chain' => 'Provider chain',
+                'settings_sub_providers' => 'AI providers',
+                'settings_sub_providers_hint' => 'keys, fallback chain, local endpoint',
+                'settings_sub_languages' => 'Languages',
+                'settings_sub_languages_hint' => 'Polylang targets and translated status',
+                'settings_sub_content' => 'Content',
+                'settings_sub_content_hint' => 'post types and translation mode',
+                'settings_sub_coverage' => 'Coverage and review',
+                'settings_sub_coverage_hint' => 'manual edits, media, WooCommerce',
+                'settings_sub_advanced' => 'Advanced',
+                'settings_sub_advanced_hint' => 'models, API endpoints, request limits',
                 'structured_glossary' => 'Structured glossary',
                 'structured_glossary_note' => 'Exact terms can apply to every language or only one target language. Preserve rules are also protected before the AI request.',
                 'source_term' => 'Source term',
@@ -2911,6 +3033,34 @@ final class LinguaRank_AI_Plugin {
                 'tab_compatibility' => 'Совместимость',
                 'header_api_ready' => 'AI подключен',
                 'header_api_setup' => 'Настройте AI',
+                'dashboard_connections' => 'Подключения',
+                'dashboard_translation' => 'Перевод',
+                'dashboard_configure' => 'Настроить',
+                'dashboard_open' => 'Открыть',
+                'dashboard_ready_ratio' => '%1$d из %2$d',
+                'material_filter_all' => 'Все',
+                'material_filter_need' => 'Нужен перевод',
+                'material_filter_errors' => 'С ошибками',
+                'material_filter_ready' => 'Готовы',
+                'material_state_running' => 'Перевод идёт',
+                'material_state_waiting' => 'Ожидание запуска',
+                'material_state_ready' => 'Готово к проверке',
+                'material_state_error' => 'Ошибка провайдера',
+                'material_more_actions' => 'Другие действия',
+                'material_open_site' => 'Открыть на сайте',
+                'queue_activity_summary' => 'Активно: %1$d, ошибок: %2$d',
+                'settings_changes' => 'Изменений:',
+                'settings_chain' => 'Цепочка провайдеров',
+                'settings_sub_providers' => 'Провайдеры AI',
+                'settings_sub_providers_hint' => 'ключи, резервная цепочка, локальный endpoint',
+                'settings_sub_languages' => 'Языки',
+                'settings_sub_languages_hint' => 'цели Polylang и статус переводов',
+                'settings_sub_content' => 'Контент',
+                'settings_sub_content_hint' => 'типы записей и режим перевода',
+                'settings_sub_coverage' => 'Покрытие и проверка',
+                'settings_sub_coverage_hint' => 'ручные правки, медиа, WooCommerce',
+                'settings_sub_advanced' => 'Расширенное',
+                'settings_sub_advanced_hint' => 'модели, адреса API и лимиты',
                 'structured_glossary' => 'Структурированный глоссарий',
                 'structured_glossary_note' => 'Точное правило действует для всех языков или только для выбранного. Термины «не переводить» защищаются еще до запроса к AI.',
                 'source_term' => 'Исходный термин',
@@ -2975,6 +3125,34 @@ final class LinguaRank_AI_Plugin {
                 'tab_compatibility' => 'Сумісність',
                 'header_api_ready' => 'AI підключено',
                 'header_api_setup' => 'Налаштуйте AI',
+                'dashboard_connections' => 'Підключення',
+                'dashboard_translation' => 'Переклад',
+                'dashboard_configure' => 'Налаштувати',
+                'dashboard_open' => 'Відкрити',
+                'dashboard_ready_ratio' => '%1$d з %2$d',
+                'material_filter_all' => 'Усі',
+                'material_filter_need' => 'Потрібен переклад',
+                'material_filter_errors' => 'З помилками',
+                'material_filter_ready' => 'Готові',
+                'material_state_running' => 'Переклад триває',
+                'material_state_waiting' => 'Очікування запуску',
+                'material_state_ready' => 'Готово до перевірки',
+                'material_state_error' => 'Помилка провайдера',
+                'material_more_actions' => 'Інші дії',
+                'material_open_site' => 'Відкрити на сайті',
+                'queue_activity_summary' => 'Активно: %1$d, помилок: %2$d',
+                'settings_changes' => 'Змін:',
+                'settings_chain' => 'Ланцюжок провайдерів',
+                'settings_sub_providers' => 'Провайдери AI',
+                'settings_sub_providers_hint' => 'ключі, резервний ланцюжок, локальний endpoint',
+                'settings_sub_languages' => 'Мови',
+                'settings_sub_languages_hint' => 'цілі Polylang і статус перекладів',
+                'settings_sub_content' => 'Контент',
+                'settings_sub_content_hint' => 'типи записів і режим перекладу',
+                'settings_sub_coverage' => 'Покриття і перевірка',
+                'settings_sub_coverage_hint' => 'ручні правки, медіа, WooCommerce',
+                'settings_sub_advanced' => 'Розширене',
+                'settings_sub_advanced_hint' => 'моделі, адреси API та ліміти',
                 'structured_glossary' => 'Структурований глосарій',
                 'structured_glossary_note' => 'Точне правило діє для всіх мов або лише для вибраної. Терміни «не перекладати» захищаються ще до запиту до AI.',
                 'source_term' => 'Вихідний термін',
@@ -3639,7 +3817,7 @@ final class LinguaRank_AI_Plugin {
         $languages = $this->languages_config();
         $source_language = $this->post_source_language($post);
         $info = $languages[$source_language] ?? array('flag' => '', 'native' => strtoupper($source_language));
-        return trim(($info['flag'] ?? '') . ' ' . ($info['native'] ?? strtoupper($source_language)));
+        return trim((string) ($info['native'] ?? strtoupper($source_language)));
     }
 
     private function queue_items($posts) {
@@ -3676,7 +3854,7 @@ final class LinguaRank_AI_Plugin {
                     'source' => $post,
                     'translation' => $translation,
                     'language' => $language,
-                    'language_label' => trim(($status_item['flag'] ?? '') . ' ' . ($status_item['native'] ?? strtoupper($language))),
+                    'language_label' => trim((string) ($status_item['native'] ?? strtoupper($language))),
                     'review_status' => $this->review_status_for_language($post->ID, $language),
                     'has_snapshot' => (bool) $this->latest_translation_snapshot($translation_id),
                     'reviewer_id' => LinguaRank_AI_Workflow::reviewer($post->ID, $language),
@@ -3714,10 +3892,24 @@ final class LinguaRank_AI_Plugin {
 
     private function render_queue_panel($posts) {
         $queue_items = $this->queue_items($posts);
+        $languages = $this->languages_config();
+        $queue_percent = $queue_items ? (int) round(array_sum(array_map(static function ($item) {
+            return absint($item['progress']['percent'] ?? 0);
+        }, $queue_items)) / count($queue_items)) : 0;
+        $queue_running = count(array_filter($queue_items, static function ($item) {
+            return !empty($item['running']);
+        }));
+        $queue_errors = count(array_filter($queue_items, static function ($item) {
+            return !empty($item['errors']);
+        }));
         ob_start();
         ?>
+        <section class="linguarank-ai-queue-hero">
+            <div class="linguarank-ai-queue-ring" style="--linguarank-ai-queue-progress: <?php echo esc_attr($queue_percent); ?>%;"><span><?php echo esc_html($queue_percent); ?>%</span></div>
+            <div><small><?php echo esc_html($this->t('queue_title')); ?></small><h2><?php echo esc_html($this->t('materials_found', array(count($queue_items)))); ?></h2><p><?php echo esc_html($this->t('queue_subtitle')); ?></p></div>
+            <strong><?php echo esc_html($this->t('queue_activity_summary', array($queue_running, $queue_errors))); ?></strong>
+        </section>
         <section class="linguarank-ai-panel linguarank-ai-queue-panel">
-            <div class="linguarank-ai-panel-heading"><h2><?php echo esc_html($this->t('queue_title')); ?></h2><span><?php echo esc_html($this->t('queue_subtitle')); ?></span></div>
             <div class="linguarank-ai-bulk-toolbar">
                 <label class="linguarank-ai-checkbox"><input type="checkbox" data-linguarank-ai-select-visible> <?php echo esc_html($this->t('bulk_select_all')); ?></label>
                 <button type="button" class="button button-primary linguarank-ai-run-bulk" data-linguarank-ai-bulk-action="linguarank_ai_generate_post_translations"><?php echo esc_html($this->t('bulk_translate')); ?></button>
@@ -3727,15 +3919,29 @@ final class LinguaRank_AI_Plugin {
                 <span class="linguarank-ai-bulk-state" data-linguarank-ai-bulk-state><?php echo esc_html($this->t('queue_status_idle')); ?></span>
             </div>
             <div class="linguarank-ai-queue-list">
-                <?php foreach ($queue_items as $item) : ?>
-                    <?php $post = $item['post']; ?>
-                    <article class="linguarank-ai-queue-card" data-linguarank-ai-queue-card="<?php echo esc_attr($post->ID); ?>">
-                        <label class="linguarank-ai-checkbox"><input type="checkbox" data-linguarank-ai-bulk-post value="<?php echo esc_attr($post->ID); ?>"> <strong><?php echo esc_html($post->post_title ?: $this->t('untitled')); ?></strong></label>
-                        <small>#<?php echo esc_html($post->ID); ?> | <?php echo esc_html($this->source_language_label($post)); ?></small>
+                <?php foreach ($queue_items as $queue_index => $item) : ?>
+                    <?php
+                    $post = $item['post'];
+                    $queue_state = $item['errors'] ? 'error' : ($item['running'] ? 'running' : 'waiting');
+                    $source_language = $this->post_source_language($post);
+                    $source_info = $languages[$source_language] ?? array('native' => strtoupper($source_language));
+                    ?>
+                    <article class="linguarank-ai-queue-card is-<?php echo esc_attr($queue_state); ?>" data-linguarank-ai-queue-card="<?php echo esc_attr($post->ID); ?>">
+                        <input type="checkbox" data-linguarank-ai-bulk-post value="<?php echo esc_attr($post->ID); ?>">
+                        <span class="linguarank-ai-queue-position"><?php echo esc_html($queue_index + 1); ?></span>
+                        <div class="linguarank-ai-queue-copy"><strong><?php echo esc_html($post->post_title ?: $this->t('untitled')); ?></strong><small>#<?php echo esc_html($post->ID); ?> <i aria-hidden="true"></i> <?php echo wp_kses($this->render_language_inline($source_language, $source_info), $this->allowed_admin_html()); ?></small></div>
                         <div class="linguarank-ai-progress-holder" data-linguarank-ai-progress-for="<?php echo esc_attr($post->ID); ?>"><?php echo wp_kses($this->render_progress_bar($post->ID), $this->allowed_admin_html()); ?></div>
+                        <?php if ($queue_state === 'error') : ?>
+                            <button type="button" class="button button-primary linguarank-ai-retry-errors" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('retry_errors')); ?></button>
+                        <?php elseif ($queue_state === 'running') : ?>
+                            <button type="button" class="button linguarank-ai-cancel-job" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('cancel_translation')); ?></button>
+                        <?php else : ?>
+                            <button type="button" class="button linguarank-ai-run-translate" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('translate')); ?></button>
+                        <?php endif; ?>
                     </article>
                 <?php endforeach; ?>
             </div>
+            <footer><span><?php echo esc_html($this->t('queue_subtitle')); ?></span><strong><?php echo esc_html($this->t('queue_activity_summary', array($queue_running, $queue_errors))); ?></strong></footer>
         </section>
         <?php
         return trim(ob_get_clean());
@@ -3743,6 +3949,7 @@ final class LinguaRank_AI_Plugin {
 
     private function render_review_panel($posts) {
         $items = $this->review_items($posts);
+        $languages = $this->languages_config();
         $reviewers = get_users(array(
             'capability' => 'linguarank_ai_review_translations',
             'orderby' => 'display_name',
@@ -3759,7 +3966,7 @@ final class LinguaRank_AI_Plugin {
                 <div class="linguarank-ai-review-grid">
                     <?php foreach ($items as $item) : ?>
                         <article class="linguarank-ai-review-card" data-linguarank-ai-review-card="<?php echo esc_attr($item['source']->ID . '-' . $item['language']); ?>">
-                            <div><strong><?php echo esc_html($item['translation']->post_title ?: $this->t('untitled')); ?></strong><small><?php echo esc_html($item['language_label']); ?> | #<?php echo esc_html($item['translation']->ID); ?></small></div>
+                            <div><strong><?php echo esc_html($item['translation']->post_title ?: $this->t('untitled')); ?></strong><small><?php echo wp_kses($this->render_language_inline($item['language'], $languages[$item['language']] ?? array('native' => $item['language_label'])), $this->allowed_admin_html()); ?> <i aria-hidden="true"></i> #<?php echo esc_html($item['translation']->ID); ?></small></div>
                             <span class="linguarank-ai-review-status is-<?php echo esc_attr($item['review_status']); ?>" data-linguarank-ai-review-status><?php echo esc_html($this->review_status_label($item['review_status'])); ?></span>
                             <p><?php echo esc_html($this->safe_substr(wp_strip_all_tags($item['translation']->post_content), 0, 180)); ?></p>
                             <?php if (current_user_can('manage_options')) : ?><label class="linguarank-ai-reviewer-field">
@@ -3789,13 +3996,14 @@ final class LinguaRank_AI_Plugin {
 
     private function render_visual_review_panel($posts) {
         $items = array_slice($this->review_items($posts), 0, 12);
+        $languages = $this->languages_config();
         ob_start();
         ?>
         <section class="linguarank-ai-panel linguarank-ai-visual-panel">
             <div class="linguarank-ai-panel-heading"><h2><?php echo esc_html($this->t('visual_review_title')); ?></h2><span><?php echo esc_html($this->t('visual_review_subtitle')); ?></span></div>
             <div class="linguarank-ai-visual-grid">
                 <?php foreach ($items as $item) : ?>
-                    <article class="linguarank-ai-visual-card"><strong><?php echo esc_html($item['source']->post_title ?: $this->t('untitled')); ?></strong><small><?php echo esc_html($item['language_label']); ?></small><div><a class="button" target="_blank" rel="noopener" href="<?php echo esc_url(get_permalink($item['source']->ID)); ?>"><?php echo esc_html($this->t('open_source')); ?></a> <a class="button button-primary" target="_blank" rel="noopener" href="<?php echo esc_url(get_permalink($item['translation']->ID)); ?>"><?php echo esc_html($this->t('open_translation')); ?></a></div></article>
+                    <article class="linguarank-ai-visual-card"><strong><?php echo esc_html($item['source']->post_title ?: $this->t('untitled')); ?></strong><small><?php echo wp_kses($this->render_language_inline($item['language'], $languages[$item['language']] ?? array('native' => $item['language_label'])), $this->allowed_admin_html()); ?></small><div><a class="button" target="_blank" rel="noopener" href="<?php echo esc_url(get_permalink($item['source']->ID)); ?>"><?php echo esc_html($this->t('open_source')); ?></a> <a class="button button-primary" target="_blank" rel="noopener" href="<?php echo esc_url(get_permalink($item['translation']->ID)); ?>"><?php echo esc_html($this->t('open_translation')); ?></a></div></article>
                 <?php endforeach; ?>
             </div>
         </section>
@@ -3815,7 +4023,7 @@ final class LinguaRank_AI_Plugin {
                 if (!$translation) {
                     continue;
                 }
-                $language_label = trim(($item['flag'] ?? '') . ' ' . ($item['native'] ?? strtoupper((string) ($item['language'] ?? ''))));
+                $language_label = trim((string) ($item['native'] ?? strtoupper((string) ($item['language'] ?? ''))));
                 $target_seo = $this->source_seo_context($translation);
                 if (trim((string) ($target_seo['title'] ?? '')) === '') {
                     $issues[] = sprintf($this->t('seo_issue_missing_title'), $language_label);
@@ -3965,6 +4173,17 @@ final class LinguaRank_AI_Plugin {
         $languages = $this->languages_config();
         $posts = $this->dashboard_posts(35);
         $stats = $this->dashboard_stats($posts);
+        $ready_materials = 0;
+        foreach ($posts as $dashboard_post) {
+            $dashboard_target_statuses = array_values(array_filter($this->translation_status_data($dashboard_post->ID), static function ($item) {
+                return ($item['status'] ?? '') !== 'source';
+            }));
+            if ($dashboard_target_statuses && count(array_filter($dashboard_target_statuses, static function ($item) {
+                return ($item['status'] ?? '') === 'completed';
+            })) === count($dashboard_target_statuses)) {
+                $ready_materials++;
+            }
+        }
         $log_items = $this->recent_log(10);
         $public_post_types = $this->translatable_post_type_objects();
         $raw_polylang_codes = $this->raw_polylang_language_codes();
@@ -3980,12 +4199,34 @@ final class LinguaRank_AI_Plugin {
         $missing_custom_languages = array_values(array_diff(array_keys($custom_languages), $polylang_codes));
         $unknown_polylang_codes = array_values(array_diff($raw_polylang_codes, $this->language_codes()));
         $visible_language_codes = $polylang_codes;
-        $enabled_language_labels = array();
-        foreach (array_values(array_intersect($enabled_languages, $polylang_codes)) as $language) {
-            if (isset($languages[$language])) {
-                $enabled_language_labels[] = trim($languages[$language]['flag'] . ' ' . $languages[$language]['native']);
-            }
-        }
+        $enabled_language_codes = array_values(array_intersect($enabled_languages, $polylang_codes));
+        $settings_sections = array(
+            'providers' => array(
+                'title' => $this->t('settings_sub_providers'),
+                'hint' => $this->t('settings_sub_providers_hint'),
+                'count' => 3,
+            ),
+            'languages' => array(
+                'title' => $this->t('settings_sub_languages'),
+                'hint' => $this->t('settings_sub_languages_hint'),
+                'count' => count($visible_language_codes),
+            ),
+            'content' => array(
+                'title' => $this->t('settings_sub_content'),
+                'hint' => $this->t('settings_sub_content_hint'),
+                'count' => count($public_post_types),
+            ),
+            'coverage' => array(
+                'title' => $this->t('settings_sub_coverage'),
+                'hint' => $this->t('settings_sub_coverage_hint'),
+                'count' => 6,
+            ),
+            'advanced' => array(
+                'title' => $this->t('settings_sub_advanced'),
+                'hint' => $this->t('settings_sub_advanced_hint'),
+                'count' => 8,
+            ),
+        );
         ?>
         <div class="wrap linguarank-ai-admin linguarank-ai-dashboard">
             <div class="linguarank-ai-header">
@@ -4021,58 +4262,67 @@ final class LinguaRank_AI_Plugin {
                 <a href="#linguarank-ai-log" data-linguarank-ai-tab="log"><?php echo esc_html($this->t('tab_log')); ?></a>
             </nav>
 
-            <?php echo wp_kses($this->render_dashboard_material_navigation(), $this->allowed_admin_html()); ?>
-
             <section id="linguarank-ai-overview" class="linguarank-ai-tab-panel is-active" data-linguarank-ai-tab-panel="overview">
-            <div class="linguarank-ai-health-grid">
-                <div class="linguarank-ai-health-card <?php echo esc_attr($wordpress_ai_ready ? 'is-ok' : 'is-warn'); ?>">
-                    <span>WordPress AI <?php echo wp_kses($this->admin_help('wordpress_ai_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($wordpress_ai_ready ? $this->t('ai_client_available') : ($wordpress_ai_core_available ? $this->t('ai_client_connector_missing') : $this->t('ai_client_unavailable'))); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($this->option('deepseek_api_key') ? 'is-ok' : 'is-warn'); ?>">
-                    <span>DeepSeek <?php echo wp_kses($this->admin_help('deepseek_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($this->option('deepseek_api_key') ? $this->t('backup_connected') : $this->t('no_key')); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($this->option('openrouter_api_key') ? 'is-ok' : 'is-warn'); ?>">
-                    <span>OpenRouter <?php echo wp_kses($this->admin_help('openrouter_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($this->option('openrouter_api_key') ? $this->t('backup_connected') : $this->t('no_key')); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($yoast_ready ? 'is-ok' : 'is-neutral'); ?>">
-                    <span>Yoast SEO <?php echo wp_kses($this->admin_help('yoast_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($yoast_ready ? $this->t('seo_found') : $this->t('optional')); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($polylang_ready ? 'is-ok' : 'is-error'); ?>">
-                    <span>Polylang <?php echo wp_kses($this->admin_help('polylang_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($polylang_ready ? $this->t('languages_configured') : $this->t('check_languages')); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($this->option('auto_generate') === '1' ? 'is-ok' : 'is-warn'); ?>">
-                    <span><?php echo esc_html($this->t('auto_translate_label')); ?> <?php echo wp_kses($this->admin_help('auto_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($this->option('auto_generate') === '1' ? $this->t('enabled') : $this->t('manual_mode')); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card is-neutral">
-                    <span><?php echo esc_html($this->t('polylang_targets')); ?> <?php echo wp_kses($this->admin_help('languages_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($enabled_language_labels ? implode(' / ', $enabled_language_labels) : $this->t('no_targets_selected')); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card is-neutral">
-                    <span><?php echo esc_html($this->t('materials')); ?> <?php echo wp_kses($this->admin_help('materials_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($this->t('materials_count', array($stats['posts']))); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card is-ok">
-                    <span><?php echo esc_html($this->t('completed_translations')); ?> <?php echo wp_kses($this->admin_help('completed_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($stats['completed']); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($stats['errors'] ? 'is-error' : 'is-neutral'); ?>">
-                    <span><?php echo esc_html($this->t('errors_label')); ?> <?php echo wp_kses($this->admin_help('errors_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($stats['errors']); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card <?php echo esc_attr($stats['stale'] ? 'is-warn' : 'is-neutral'); ?>">
-                    <span><?php echo esc_html($this->t('needs_update_label')); ?> <?php echo wp_kses($this->admin_help('stale_status'), $this->allowed_admin_html()); ?></span>
-                    <strong><?php echo esc_html($stats['stale']); ?></strong>
-                </div>
-                <div class="linguarank-ai-health-card is-neutral">
-                    <span><?php echo esc_html($this->t('translation_memory_label')); ?> <?php echo wp_kses($this->admin_help('memory_status'), $this->allowed_admin_html()); ?></span>
-                    <strong data-linguarank-ai-memory-count><?php echo esc_html($this->t('memory_fragments', array($stats['memory']))); ?></strong>
-                </div>
+            <div class="linguarank-ai-status-overview">
+                <section class="linguarank-ai-status-group">
+                    <header>
+                        <h2><?php echo esc_html($this->t('dashboard_connections')); ?></h2>
+                        <a href="#linguarank-ai-settings" data-linguarank-ai-tab="settings"><?php echo esc_html($this->t('dashboard_configure')); ?></a>
+                    </header>
+                    <div class="linguarank-ai-status-rows">
+                        <div class="linguarank-ai-status-row">
+                            <span>WordPress AI Client</span>
+                            <strong class="<?php echo esc_attr($wordpress_ai_ready ? 'is-good' : 'is-warning'); ?>"><i aria-hidden="true"></i><?php echo esc_html($wordpress_ai_ready ? $this->t('ai_client_available') : ($wordpress_ai_core_available ? $this->t('ai_client_connector_missing') : $this->t('ai_client_unavailable'))); ?></strong>
+                        </div>
+                        <div class="linguarank-ai-status-row">
+                            <span>DeepSeek</span>
+                            <strong class="<?php echo esc_attr($this->option('deepseek_api_key') ? 'is-good' : 'is-warning'); ?>"><i aria-hidden="true"></i><?php echo esc_html($this->option('deepseek_api_key') ? $this->t('backup_connected') : $this->t('no_key')); ?></strong>
+                        </div>
+                        <div class="linguarank-ai-status-row">
+                            <span>OpenRouter</span>
+                            <strong class="<?php echo esc_attr($this->option('openrouter_api_key') ? 'is-good' : 'is-warning'); ?>"><i aria-hidden="true"></i><?php echo esc_html($this->option('openrouter_api_key') ? $this->t('backup_connected') : $this->t('no_key')); ?></strong>
+                        </div>
+                        <div class="linguarank-ai-status-row">
+                            <span>Yoast SEO</span>
+                            <strong class="<?php echo esc_attr($yoast_ready ? 'is-good' : 'is-muted'); ?>"><i aria-hidden="true"></i><?php echo esc_html($yoast_ready ? $this->t('seo_found') : $this->t('optional')); ?></strong>
+                        </div>
+                    </div>
+                </section>
+                <section class="linguarank-ai-status-group">
+                    <header>
+                        <h2><?php echo esc_html($this->t('dashboard_translation')); ?></h2>
+                        <a href="#linguarank-ai-materials" data-linguarank-ai-tab="materials"><?php echo esc_html($this->t('dashboard_open')); ?></a>
+                    </header>
+                    <div class="linguarank-ai-status-rows">
+                        <div class="linguarank-ai-status-row">
+                            <span><?php echo esc_html($this->t('polylang_targets')); ?></span>
+                            <strong class="<?php echo esc_attr($polylang_ready && $enabled_language_codes ? 'is-good' : 'is-warning'); ?>">
+                                <i aria-hidden="true"></i>
+                                <?php if ($enabled_language_codes) : ?>
+                                    <span class="linguarank-ai-target-flags">
+                                        <?php foreach ($enabled_language_codes as $language) : ?>
+                                            <?php echo wp_kses($this->render_language_flag($language, $languages[$language] ?? array()), $this->allowed_admin_html()); ?>
+                                        <?php endforeach; ?>
+                                    </span>
+                                <?php else : ?>
+                                    <?php echo esc_html($this->t('no_targets_selected')); ?>
+                                <?php endif; ?>
+                            </strong>
+                        </div>
+                        <div class="linguarank-ai-status-row">
+                            <span><?php echo esc_html($this->t('auto_translate_label')); ?></span>
+                            <strong class="<?php echo esc_attr($this->option('auto_generate') === '1' ? 'is-good' : 'is-warning'); ?>"><i aria-hidden="true"></i><?php echo esc_html($this->option('auto_generate') === '1' ? $this->t('enabled') : $this->t('manual_mode')); ?></strong>
+                        </div>
+                        <div class="linguarank-ai-status-row">
+                            <span><?php echo esc_html($this->t('completed_translations')); ?></span>
+                            <strong class="is-muted"><i aria-hidden="true"></i><?php echo esc_html($this->t('dashboard_ready_ratio', array($ready_materials, $stats['posts']))); ?></strong>
+                        </div>
+                        <div class="linguarank-ai-status-row">
+                            <span><?php echo esc_html($this->t('translation_memory_label')); ?></span>
+                            <strong class="is-muted" data-linguarank-ai-memory-count><i aria-hidden="true"></i><?php echo esc_html($this->t('memory_fragments', array($stats['memory']))); ?></strong>
+                        </div>
+                    </div>
+                </section>
             </div>
 
             <?php echo wp_kses($this->render_onboarding_panel($stats, $polylang_ready), $this->allowed_admin_html()); ?>
@@ -4155,18 +4405,46 @@ final class LinguaRank_AI_Plugin {
 
             <section id="linguarank-ai-settings" class="linguarank-ai-tab-panel" data-linguarank-ai-tab-panel="settings" hidden>
                 <section class="linguarank-ai-panel linguarank-ai-settings-panel">
-                    <div class="linguarank-ai-panel-heading">
-                        <h2><?php echo esc_html($this->t('control_center')); ?></h2>
-                        <span><?php echo esc_html($this->t('control_subtitle')); ?> <?php echo wp_kses($this->admin_help('settings_panel'), $this->allowed_admin_html()); ?></span>
+                    <div class="linguarank-ai-panel-heading linguarank-ai-settings-heading">
+                        <div class="linguarank-ai-settings-heading-copy">
+                            <h2><?php echo esc_html($this->t('control_center')); ?></h2>
+                            <span><?php echo esc_html($this->t('control_subtitle')); ?> <?php echo wp_kses($this->admin_help('settings_panel'), $this->allowed_admin_html()); ?></span>
+                        </div>
+                        <div class="linguarank-ai-settings-heading-actions">
+                            <span><?php echo esc_html($this->t('settings_changes')); ?> <strong data-linguarank-ai-settings-dirty-count>0</strong></span>
+                            <button type="submit" form="linguarank-ai-settings-form" class="button button-primary"><?php echo esc_html($this->t('save_settings')); ?></button>
+                        </div>
                     </div>
-                    <form method="post" action="options.php" class="linguarank-ai-settings-form">
+                    <form id="linguarank-ai-settings-form" method="post" action="options.php" class="linguarank-ai-settings-form">
                         <?php settings_fields('linguarank_ai_settings'); ?>
-                        <div class="linguarank-ai-api-zone">
-                            <div class="linguarank-ai-section-heading">
-                                <h3><?php echo esc_html($this->t('api_keys_title')); ?> <?php echo wp_kses($this->admin_help('api_keys_panel'), $this->allowed_admin_html()); ?></h3>
-                                <p><?php echo esc_html($this->t('api_keys_intro')); ?></p>
-                                <p class="linguarank-ai-secure-note"><?php echo esc_html($this->t('api_keys_secure')); ?></p>
+                        <div class="linguarank-ai-settings-workspace" data-linguarank-ai-settings-workspace hidden>
+                            <aside class="linguarank-ai-settings-nav" role="tablist" aria-label="<?php echo esc_attr($this->t('control_center')); ?>">
+                                <?php foreach ($settings_sections as $settings_section => $settings_section_data) : ?>
+                                    <button type="button" role="tab" aria-controls="linguarank-ai-settings-<?php echo esc_attr($settings_section); ?>" aria-selected="false" data-linguarank-ai-settings-tab="<?php echo esc_attr($settings_section); ?>">
+                                        <i aria-hidden="true"></i>
+                                        <span><strong><?php echo esc_html($settings_section_data['title']); ?></strong><small><?php echo esc_html($settings_section_data['hint']); ?></small></span>
+                                        <em><?php echo esc_html($settings_section_data['count']); ?></em>
+                                    </button>
+                                <?php endforeach; ?>
+                                <div class="linguarank-ai-settings-chain">
+                                    <strong><?php echo esc_html($this->t('settings_chain')); ?></strong>
+                                    <span><?php echo esc_html(implode(' -> ', array_map(array($this, 'provider_label'), $this->provider_chain())) ?: $this->t('no_key')); ?></span>
+                                </div>
+                            </aside>
+                            <div class="linguarank-ai-settings-sections">
+                                <?php foreach ($settings_sections as $settings_section => $settings_section_data) : ?>
+                                    <section id="linguarank-ai-settings-<?php echo esc_attr($settings_section); ?>" class="linguarank-ai-settings-section" role="tabpanel" data-linguarank-ai-settings-panel="<?php echo esc_attr($settings_section); ?>" hidden>
+                                        <header>
+                                            <h3><?php echo esc_html($settings_section_data['title']); ?></h3>
+                                            <p><?php echo esc_html($settings_section_data['hint']); ?></p>
+                                        </header>
+                                        <div class="linguarank-ai-settings-section-fields" data-linguarank-ai-settings-target="<?php echo esc_attr($settings_section); ?>"></div>
+                                    </section>
+                                <?php endforeach; ?>
                             </div>
+                        </div>
+                        <div class="linguarank-ai-api-zone" data-linguarank-ai-settings-section="providers">
+                            <p class="linguarank-ai-secure-note"><?php echo esc_html($this->t('api_keys_secure')); ?></p>
                             <div class="linguarank-ai-provider-grid">
                                 <div class="linguarank-ai-provider-row <?php echo esc_attr($wordpress_ai_ready ? 'is-ok' : 'is-warn'); ?>">
                                     <span class="linguarank-ai-provider-title">
@@ -4213,8 +4491,8 @@ final class LinguaRank_AI_Plugin {
                                 <small class="linguarank-ai-field-note"><?php echo esc_html($this->t('provider_mode_note')); ?></small>
                             </div>
                         </div>
-                        <div class="linguarank-ai-form-grid">
-                            <details class="linguarank-ai-advanced-settings linguarank-ai-wide-field">
+                        <div class="linguarank-ai-form-grid linguarank-ai-settings-source" data-linguarank-ai-settings-source>
+                            <details class="linguarank-ai-advanced-settings linguarank-ai-wide-field" data-linguarank-ai-settings-section="advanced">
                                 <summary>
                                     <span><?php echo esc_html($this->t('advanced_mode')); ?></span>
                                     <small><?php echo esc_html($this->t('advanced_mode_note')); ?></small>
@@ -4242,7 +4520,7 @@ final class LinguaRank_AI_Plugin {
                             </label>
                                 </div>
                             </details>
-                            <div class="linguarank-ai-fieldset">
+                            <div class="linguarank-ai-fieldset" data-linguarank-ai-settings-section="languages">
                                 <span><?php echo esc_html($this->t('polylang_targets')); ?> <?php echo wp_kses($this->admin_help('polylang_languages'), $this->allowed_admin_html()); ?></span>
                                 <small class="linguarank-ai-field-note"><?php echo esc_html($this->t('polylang_targets_note')); ?></small>
                                 <?php if (!$visible_language_codes) : ?>
@@ -4251,14 +4529,15 @@ final class LinguaRank_AI_Plugin {
                                 <?php foreach ($visible_language_codes as $code) : ?>
                                     <label class="linguarank-ai-checkbox">
                                         <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[enabled_languages][]" value="<?php echo esc_attr($code); ?>" <?php checked(in_array($code, $enabled_languages, true)); ?>>
-                                        <?php echo esc_html(trim($languages[$code]['flag'] . ' ' . $languages[$code]['native'])); ?>
+                                        <?php echo wp_kses($this->render_language_flag($code, $languages[$code] ?? array()), $this->allowed_admin_html()); ?>
+                                        <span><?php echo esc_html($languages[$code]['native'] ?? strtoupper($code)); ?></span>
                                     </label>
                                 <?php endforeach; ?>
                                 <?php if ($unknown_polylang_codes) : ?>
                                     <small class="linguarank-ai-field-note is-warn"><?php echo esc_html($this->t('unsupported_polylang', array(implode(', ', $unknown_polylang_codes)))); ?></small>
                                 <?php endif; ?>
                             </div>
-                            <details class="linguarank-ai-language-picker linguarank-ai-wide-field">
+                            <details class="linguarank-ai-language-picker linguarank-ai-wide-field" data-linguarank-ai-settings-section="languages">
                                 <summary>
                                     <span><?php echo esc_html($this->t('custom_languages')); ?> <?php echo wp_kses($this->admin_help('custom_languages'), $this->allowed_admin_html()); ?></span>
                                     <small><?php echo esc_html($this->t('custom_languages_note')); ?></small>
@@ -4274,11 +4553,9 @@ final class LinguaRank_AI_Plugin {
                                             $exists_in_polylang = in_array($code, $raw_polylang_codes, true);
                                             $is_custom_enabled = isset($custom_languages[$code]);
                                             $search_text = strtolower($code . ' ' . ($info['native'] ?? '') . ' ' . ($info['target'] ?? '') . ' ' . ($info['locale'] ?? ''));
-                                            $flag_label = trim((string) ($info['flag'] ?? strtoupper($code)));
-                                            $flag_is_code = (bool) preg_match('/^[A-Z0-9-]{2,5}$/', $flag_label);
                                             ?>
                                             <label class="linguarank-ai-language-card <?php echo esc_attr($is_custom_enabled ? 'is-selected' : ''); ?> <?php echo esc_attr($exists_in_polylang ? 'is-ready' : 'is-new'); ?>" data-linguarank-ai-language-card data-linguarank-ai-search="<?php echo esc_attr($search_text); ?>">
-                                                <span class="linguarank-ai-language-flag <?php echo esc_attr($flag_is_code ? 'is-code' : 'is-emoji'); ?>"><?php echo esc_html($flag_label); ?></span>
+                                                <span class="linguarank-ai-language-flag"><?php echo wp_kses($this->render_language_flag($code, $info, 'is-picker'), $this->allowed_admin_html()); ?></span>
                                                 <span class="linguarank-ai-language-main">
                                                     <span class="linguarank-ai-language-title">
                                                         <strong><?php echo esc_html($info['native'] ?? strtoupper($code)); ?></strong>
@@ -4297,7 +4574,7 @@ final class LinguaRank_AI_Plugin {
                                     <?php endif; ?>
                                 </div>
                             </details>
-                            <div class="linguarank-ai-fieldset">
+                            <div class="linguarank-ai-fieldset" data-linguarank-ai-settings-section="content">
                                 <span><?php echo esc_html($this->t('post_types')); ?> <?php echo wp_kses($this->admin_help('post_types'), $this->allowed_admin_html()); ?></span>
                                 <small class="linguarank-ai-field-note"><?php echo esc_html($this->t('post_types_note')); ?></small>
                                 <?php foreach ($public_post_types as $post_type => $object) : ?>
@@ -4307,19 +4584,19 @@ final class LinguaRank_AI_Plugin {
                                     </label>
                                 <?php endforeach; ?>
                             </div>
-                            <label>
+                            <label data-linguarank-ai-settings-section="advanced">
                                 <span><?php echo esc_html($this->t('timeout')); ?> <?php echo wp_kses($this->admin_help('timeout'), $this->allowed_admin_html()); ?></span>
                                 <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[timeout]" type="number" min="20" max="300" value="<?php echo esc_attr($this->option('timeout')); ?>">
                             </label>
-                            <label>
+                            <label data-linguarank-ai-settings-section="advanced">
                                 <span><?php echo esc_html($this->t('max_tokens')); ?> <?php echo wp_kses($this->admin_help('max_tokens'), $this->allowed_admin_html()); ?></span>
                                 <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[max_output_tokens]" type="number" min="1000" max="30000" step="500" value="<?php echo esc_attr($this->option('max_output_tokens')); ?>">
                             </label>
-                            <label>
+                            <label data-linguarank-ai-settings-section="advanced">
                                 <span><?php echo esc_html($this->t('batch_size')); ?> <?php echo wp_kses($this->admin_help('batch_size'), $this->allowed_admin_html()); ?></span>
                                 <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[batch_size]" type="number" min="1" max="20" value="<?php echo esc_attr($this->option('batch_size', 10)); ?>">
                             </label>
-                            <label>
+                            <label data-linguarank-ai-settings-section="content">
                                 <span><?php echo esc_html($this->t('translation_mode')); ?> <?php echo wp_kses($this->admin_help('translation_mode'), $this->allowed_admin_html()); ?></span>
                                 <select name="<?php echo esc_attr(self::OPTION_KEY); ?>[translation_mode]" class="linguarank-ai-select">
                                     <option value="full" <?php selected($this->option('translation_mode'), 'full'); ?>><?php echo esc_html($this->t('mode_full')); ?></option>
@@ -4327,48 +4604,48 @@ final class LinguaRank_AI_Plugin {
                                     <option value="seo" <?php selected($this->option('translation_mode'), 'seo'); ?>><?php echo esc_html($this->t('mode_seo')); ?></option>
                                 </select>
                             </label>
-                            <label class="linguarank-ai-toggle">
+                            <label class="linguarank-ai-toggle" data-linguarank-ai-settings-section="content">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translation_memory]" value="1" <?php checked($this->option('translation_memory'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('use_memory')); ?> <?php echo wp_kses($this->admin_help('translation_memory'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-toggle linguarank-ai-wide-field">
+                            <label class="linguarank-ai-toggle linguarank-ai-wide-field" data-linguarank-ai-settings-section="content">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[auto_generate]" value="1" <?php checked($this->option('auto_generate'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('auto_generate')); ?> <?php echo wp_kses($this->admin_help('auto_generate'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-toggle">
+                            <label class="linguarank-ai-toggle" data-linguarank-ai-settings-section="content">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_reusable_blocks]" value="1" <?php checked($this->option('translate_reusable_blocks'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('translate_reusable_blocks')); ?> <?php echo wp_kses($this->admin_help('translate_reusable_blocks'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-toggle">
+                            <label class="linguarank-ai-toggle" data-linguarank-ai-settings-section="languages">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[localize_internal_links]" value="1" <?php checked($this->option('localize_internal_links'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('localize_internal_links')); ?> <?php echo wp_kses($this->admin_help('localize_internal_links'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-toggle">
+                            <label class="linguarank-ai-toggle" data-linguarank-ai-settings-section="content">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_taxonomy_terms]" value="1" <?php checked($this->option('translate_taxonomy_terms'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('translate_taxonomy_terms')); ?> <?php echo wp_kses($this->admin_help('translate_taxonomy_terms'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-toggle">
+                            <label class="linguarank-ai-toggle" data-linguarank-ai-settings-section="advanced">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[strict_provider_hosts]" value="1" <?php checked($this->option('strict_provider_hosts'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('strict_provider_hosts')); ?> <?php echo wp_kses($this->admin_help('strict_provider_hosts'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-toggle linguarank-ai-wide-field">
+                            <label class="linguarank-ai-toggle linguarank-ai-wide-field" data-linguarank-ai-settings-section="content">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_acf]" value="1" <?php checked($this->option('translate_acf', '1'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('translate_acf')); ?> <?php echo wp_kses($this->admin_help('translate_acf'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-toggle linguarank-ai-wide-field">
+                            <label class="linguarank-ai-toggle linguarank-ai-wide-field" data-linguarank-ai-settings-section="content">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_elementor]" value="1" <?php checked($this->option('translate_elementor', '1'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('translate_elementor')); ?> <?php echo wp_kses($this->admin_help('translate_elementor'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-toggle linguarank-ai-wide-field">
+                            <label class="linguarank-ai-toggle linguarank-ai-wide-field" data-linguarank-ai-settings-section="content">
                                 <input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_custom_meta]" value="1" <?php checked($this->option('translate_custom_meta'), '1'); ?>>
                                 <span><?php echo esc_html($this->t('translate_custom_meta')); ?> <?php echo wp_kses($this->admin_help('translate_custom_meta'), $this->allowed_admin_html()); ?></span>
                             </label>
-                            <label class="linguarank-ai-wide-field">
+                            <label class="linguarank-ai-wide-field" data-linguarank-ai-settings-section="content">
                                 <span><?php echo esc_html($this->t('custom_meta_keys')); ?> <?php echo wp_kses($this->admin_help('custom_meta_keys'), $this->allowed_admin_html()); ?></span>
                                 <textarea name="<?php echo esc_attr(self::OPTION_KEY); ?>[custom_meta_keys_text]" rows="3" placeholder="acf_subtitle&#10;faq_items&#10;landing_intro"><?php echo esc_textarea($this->option('custom_meta_keys_text', '')); ?></textarea>
                                 <small class="linguarank-ai-field-note"><?php echo esc_html($this->t('custom_meta_keys_note')); ?></small>
                             </label>
-                            <div class="linguarank-ai-fieldset linguarank-ai-wide-field linguarank-ai-feature-switches">
+                            <div class="linguarank-ai-fieldset linguarank-ai-wide-field linguarank-ai-feature-switches" data-linguarank-ai-settings-section="coverage">
                                 <span><?php echo esc_html($this->t('advanced_features')); ?></span>
                                 <label class="linguarank-ai-toggle"><input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[review_required]" value="1" <?php checked($this->option('review_required'), '1'); ?>> <span><?php echo esc_html($this->t('review_required')); ?></span></label>
                                 <label class="linguarank-ai-toggle"><input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[manual_edit_lock]" value="1" <?php checked($this->option('manual_edit_lock', '1'), '1'); ?>> <span><?php echo esc_html($this->t('manual_edit_lock')); ?></span></label>
@@ -4377,7 +4654,7 @@ final class LinguaRank_AI_Plugin {
                                 <label class="linguarank-ai-toggle"><input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_woocommerce_variations]" value="1" <?php checked($this->option('translate_woocommerce_variations', '1'), '1'); ?>> <span><?php echo esc_html($this->t('woocommerce_variations')); ?></span></label>
                                 <label class="linguarank-ai-toggle"><input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[translate_polylang_strings]" value="1" <?php checked($this->option('translate_polylang_strings'), '1'); ?>> <span><?php echo esc_html($this->t('translate_polylang_strings')); ?></span></label>
                             </div>
-                            <label>
+                            <label data-linguarank-ai-settings-section="languages">
                                 <span><?php echo esc_html($this->t('translated_post_status')); ?></span>
                                 <select name="<?php echo esc_attr(self::OPTION_KEY); ?>[translated_post_status]" class="linguarank-ai-select">
                                     <option value="same" <?php selected($this->option('translated_post_status'), 'same'); ?>><?php echo esc_html($this->t('status_same')); ?></option>
@@ -4386,7 +4663,7 @@ final class LinguaRank_AI_Plugin {
                                     <option value="private" <?php selected($this->option('translated_post_status'), 'private'); ?>><?php echo esc_html($this->t('status_private')); ?></option>
                                 </select>
                             </label>
-                            <label>
+                            <label data-linguarank-ai-settings-section="languages">
                                 <span><?php echo esc_html($this->t('glossary_preset')); ?> <?php echo wp_kses($this->admin_help('glossary_preset'), $this->allowed_admin_html()); ?></span>
                                 <select name="<?php echo esc_attr(self::OPTION_KEY); ?>[glossary_preset]" class="linguarank-ai-select">
                                     <?php foreach ($this->glossary_presets() as $preset_key => $preset_rules) : ?>
@@ -4394,17 +4671,19 @@ final class LinguaRank_AI_Plugin {
                                     <?php endforeach; ?>
                                 </select>
                             </label>
-                            <label class="linguarank-ai-wide-field">
+                            <label class="linguarank-ai-wide-field" data-linguarank-ai-settings-section="advanced">
                                 <span><?php echo esc_html($this->t('glossary')); ?> <?php echo wp_kses($this->admin_help('glossary'), $this->allowed_admin_html()); ?></span>
                                 <textarea name="<?php echo esc_attr(self::OPTION_KEY); ?>[glossary]" rows="5" placeholder="<?php echo esc_attr($this->t('glossary_placeholder')); ?>"><?php echo esc_textarea($this->option('glossary', '')); ?></textarea>
                                 <small class="linguarank-ai-field-note"><?php echo esc_html($this->t('glossary_note')); ?></small>
                             </label>
-                            <?php echo wp_kses($this->render_cost_settings(), $this->allowed_admin_html()); ?>
+                            <div class="linguarank-ai-wide-field" data-linguarank-ai-settings-section="advanced"><?php echo wp_kses($this->render_cost_settings(), $this->allowed_admin_html()); ?></div>
                         </div>
-                        <?php submit_button($this->t('save_settings'), 'primary', 'submit', false); ?>
-                        <button type="button" class="button linguarank-ai-test-openai"><?php echo esc_html($this->t('test_chain')); ?></button>
-                        <button type="button" class="button linguarank-ai-health-check"><?php echo esc_html($this->t('health_check')); ?></button>
-                        <button type="button" class="button linguarank-ai-clear-memory"><?php echo esc_html($this->t('clear_memory')); ?></button>
+                        <div class="linguarank-ai-settings-footer-actions">
+                            <?php submit_button($this->t('save_settings'), 'primary', 'submit', false); ?>
+                            <button type="button" class="button linguarank-ai-test-openai"><?php echo esc_html($this->t('test_chain')); ?></button>
+                            <button type="button" class="button linguarank-ai-health-check"><?php echo esc_html($this->t('health_check')); ?></button>
+                            <button type="button" class="button linguarank-ai-clear-memory"><?php echo esc_html($this->t('clear_memory')); ?></button>
+                        </div>
                         <div class="linguarank-ai-ajax-result" data-linguarank-ai-memory-result></div>
                         <div class="linguarank-ai-health-check-output" data-linguarank-ai-health-output></div>
                     </form>
@@ -4422,62 +4701,118 @@ final class LinguaRank_AI_Plugin {
             </section>
 
             <section id="linguarank-ai-materials" class="linguarank-ai-tab-panel" data-linguarank-ai-tab-panel="materials" hidden>
+                <?php
+                $material_rows = array();
+                $material_counts = array('all' => count($posts), 'need' => 0, 'error' => 0, 'ready' => 0);
+                foreach ($posts as $material_post) {
+                    $material_statuses = $this->translation_status_data($material_post->ID);
+                    $material_progress = $this->progress_data($material_post->ID);
+                    $target_statuses = array_values(array_filter($material_statuses, static function ($item) {
+                        return ($item['status'] ?? '') !== 'source';
+                    }));
+                    $status_names = array_column($target_statuses, 'status');
+                    $has_error = in_array('error', $status_names, true);
+                    $is_running = !empty($material_progress['running']) || in_array('pending', $status_names, true);
+                    $is_ready = !empty($target_statuses) && count(array_filter($status_names, static function ($status) {
+                        return $status === 'completed';
+                    })) === count($target_statuses);
+                    $material_state = $has_error ? 'error' : ($is_running ? 'running' : ($is_ready ? 'ready' : 'need'));
+                    if ($material_state === 'error') {
+                        $material_counts['error']++;
+                    } elseif ($material_state === 'ready') {
+                        $material_counts['ready']++;
+                    } else {
+                        $material_counts['need']++;
+                    }
+                    $material_rows[] = array(
+                        'post' => $material_post,
+                        'statuses' => $material_statuses,
+                        'progress' => $material_progress,
+                        'state' => $material_state,
+                    );
+                }
+                ?>
                 <section class="linguarank-ai-panel linguarank-ai-content-panel">
-                <div class="linguarank-ai-panel-heading">
-                    <h2><?php echo esc_html($this->t('materials')); ?></h2>
-                    <span><?php echo esc_html($this->t('recent_changes')); ?> <?php echo wp_kses($this->admin_help('content_table'), $this->allowed_admin_html()); ?></span>
+                <div class="linguarank-ai-materials-heading">
+                    <div class="linguarank-ai-materials-title">
+                        <h2><?php echo esc_html($this->t('materials')); ?></h2>
+                        <span><?php echo esc_html($material_counts['all']); ?></span>
+                        <?php echo wp_kses($this->admin_help('content_table'), $this->allowed_admin_html()); ?>
+                    </div>
+                    <div class="linguarank-ai-material-filters" role="group" aria-label="<?php echo esc_attr($this->t('materials')); ?>">
+                        <?php foreach (array('all', 'need', 'error', 'ready') as $filter_key) : ?>
+                            <button type="button" class="<?php echo esc_attr($filter_key === 'all' ? 'is-active' : ''); ?>" data-linguarank-ai-material-filter="<?php echo esc_attr($filter_key); ?>">
+                                <?php echo esc_html($this->t('material_filter_' . ($filter_key === 'error' ? 'errors' : $filter_key))); ?>
+                                <strong><?php echo esc_html($material_counts[$filter_key]); ?></strong>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
-                <table class="widefat striped linguarank-ai-content-table">
+                <?php echo wp_kses($this->render_dashboard_material_navigation(), $this->allowed_admin_html()); ?>
+                <table class="widefat linguarank-ai-content-table">
                     <thead>
                         <tr>
                             <th class="linguarank-ai-check-col"><input type="checkbox" data-linguarank-ai-select-visible></th>
-                            <th><?php echo esc_html($this->t('title')); ?></th>
-                            <th><?php echo esc_html($this->t('type')); ?></th>
-                            <th><?php echo esc_html($this->t('source_language')); ?></th>
+                            <th><?php echo esc_html($this->t('materials')); ?></th>
                             <th><?php echo esc_html($this->t('translations')); ?> <?php echo wp_kses($this->admin_help('status_badges'), $this->allowed_admin_html()); ?></th>
+                            <th><?php echo esc_html($this->t('status')); ?></th>
                             <th><?php echo esc_html($this->t('action')); ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (!$posts) : ?>
                             <tr>
-                                <td colspan="6"><?php echo esc_html($this->t('no_content')); ?></td>
+                                <td colspan="5"><?php echo esc_html($this->t('no_content')); ?></td>
                             </tr>
                         <?php endif; ?>
-                        <?php foreach ($posts as $post) : ?>
+                        <?php foreach ($material_rows as $material_row) : ?>
                             <?php
+                            $post = $material_row['post'];
+                            $material_state = $material_row['state'];
+                            $material_progress = $material_row['progress'];
                             $source_language = $this->post_source_language($post);
                             $source_info = $languages[$source_language] ?? array('flag' => '', 'native' => strtoupper($source_language));
                             $post_type_object = get_post_type_object($post->post_type);
                             $post_type_label = $post_type_object ? $post_type_object->labels->singular_name : $post->post_type;
-                            $status_object = get_post_status_object($post->post_status);
-                            $status_label = $status_object ? $status_object->label : $post->post_status;
+                            $material_state_label = $material_state === 'error' ? $this->t('material_state_error') : ($material_state === 'running' ? $this->t('material_state_running') : ($material_state === 'ready' ? $this->t('material_state_ready') : $this->t('material_state_waiting')));
                             ?>
-                            <tr data-linguarank-ai-row="<?php echo esc_attr($post->ID); ?>">
+                            <tr data-linguarank-ai-row="<?php echo esc_attr($post->ID); ?>" data-linguarank-ai-material-state="<?php echo esc_attr($material_state); ?>">
                                 <td class="linguarank-ai-check-col"><input type="checkbox" data-linguarank-ai-bulk-post value="<?php echo esc_attr($post->ID); ?>"></td>
-                                <td>
+                                <td class="linguarank-ai-material-cell">
                                     <strong><a href="<?php echo esc_url(get_edit_post_link($post->ID)); ?>"><?php echo esc_html($post->post_title ?: $this->t('untitled')); ?></a></strong>
-                                    <div class="linguarank-ai-row-meta">#<?php echo esc_html($post->ID); ?> - <?php echo esc_html($status_label); ?></div>
+                                    <div class="linguarank-ai-row-meta">#<?php echo esc_html($post->ID); ?> <i aria-hidden="true"></i> <?php echo esc_html($post_type_label); ?> <i aria-hidden="true"></i> <span class="linguarank-ai-source-language"><?php echo wp_kses($this->render_language_flag($source_language, $source_info), $this->allowed_admin_html()); ?><span><?php echo esc_html($source_info['native']); ?></span></span></div>
                                 </td>
-                                <td><?php echo esc_html($post_type_label); ?></td>
-                                <td><?php echo esc_html(trim($source_info['flag'] . ' ' . $source_info['native'])); ?></td>
-                                <td>
+                                <td class="linguarank-ai-translations-cell">
                                     <div class="linguarank-ai-status-shell" data-linguarank-ai-status-shell="<?php echo esc_attr($post->ID); ?>">
                                         <?php echo wp_kses($this->render_status_badges($post->ID), $this->allowed_admin_html()); ?>
                                     </div>
                                     <div class="linguarank-ai-ajax-result" data-linguarank-ai-result-for="<?php echo esc_attr($post->ID); ?>"></div>
+                                </td>
+                                <td class="linguarank-ai-material-progress-cell">
+                                    <strong class="is-<?php echo esc_attr($material_state); ?>"><?php echo esc_html($material_state_label); ?></strong>
                                     <div class="linguarank-ai-progress-holder" data-linguarank-ai-progress-for="<?php echo esc_attr($post->ID); ?>">
                                         <?php echo wp_kses($this->render_progress_bar($post->ID), $this->allowed_admin_html()); ?>
                                     </div>
-                                    <div class="linguarank-ai-qa-holder" data-linguarank-ai-qa-for="<?php echo esc_attr($post->ID); ?>">
-                                        <?php echo wp_kses($this->render_quality_report($post->ID), $this->allowed_admin_html()); ?>
-                                    </div>
                                 </td>
                                 <td class="linguarank-ai-row-actions">
-                                    <button type="button" class="button button-primary linguarank-ai-run-translate" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('translate')); ?></button>
-                                    <button type="button" class="button linguarank-ai-retry-errors" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('retry_errors')); ?></button>
-                                    <button type="button" class="button linguarank-ai-cancel-job" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('cancel_translation')); ?></button>
-                                    <button type="button" class="button linguarank-ai-clear-translations" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('clear_translations')); ?></button>
+                                    <?php if ($material_state === 'running') : ?>
+                                        <button type="button" class="button linguarank-ai-cancel-job" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('cancel_translation')); ?></button>
+                                    <?php elseif ($material_state === 'error') : ?>
+                                        <button type="button" class="button button-primary linguarank-ai-retry-errors" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('retry_errors')); ?></button>
+                                    <?php elseif ($material_state === 'ready') : ?>
+                                        <a class="button button-primary" href="#linguarank-ai-review" data-linguarank-ai-tab="review"><?php echo esc_html($this->t('tab_review')); ?></a>
+                                    <?php else : ?>
+                                        <button type="button" class="button button-primary linguarank-ai-run-translate" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('translate')); ?></button>
+                                    <?php endif; ?>
+                                    <details class="linguarank-ai-row-menu">
+                                        <summary aria-label="<?php echo esc_attr($this->t('material_more_actions')); ?>">...</summary>
+                                        <div>
+                                            <a href="<?php echo esc_url(get_permalink($post->ID)); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($this->t('material_open_site')); ?></a>
+                                            <button type="button" class="linguarank-ai-retry-errors" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('retry_errors')); ?></button>
+                                            <button type="button" class="linguarank-ai-cancel-job" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('cancel_translation')); ?></button>
+                                            <button type="button" class="is-danger linguarank-ai-clear-translations" data-post-id="<?php echo esc_attr($post->ID); ?>"><?php echo esc_html($this->t('clear_translations')); ?></button>
+                                        </div>
+                                    </details>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -4500,15 +4835,15 @@ final class LinguaRank_AI_Plugin {
                             <?php
                             $level = sanitize_key($item['level'] ?? 'info');
                             $language = sanitize_key($item['language'] ?? '');
-                            $language_label = $language && isset($languages[$language]) ? trim($languages[$language]['flag'] . ' ' . $languages[$language]['native']) : '';
+                            $language_info = $language && isset($languages[$language]) ? $languages[$language] : array();
                             $post_id = absint($item['post_id'] ?? 0);
                             $edit_link = $post_id ? get_edit_post_link($post_id, 'raw') : '';
                             ?>
                             <li class="<?php echo esc_attr('is-' . $level); ?>">
                                 <time><?php echo esc_html(date_i18n('d.m.Y H:i', absint($item['time'] ?? time()))); ?></time>
                                 <strong><?php echo esc_html($item['message'] ?? ''); ?></strong>
-                                <?php if ($language_label) : ?>
-                                    <span><?php echo esc_html($language_label); ?></span>
+                                <?php if ($language_info) : ?>
+                                    <?php echo wp_kses($this->render_language_inline($language, $language_info), $this->allowed_admin_html()); ?>
                                 <?php endif; ?>
                                 <?php if ($post_id && $edit_link) : ?>
                                     <a href="<?php echo esc_url($edit_link); ?>">#<?php echo esc_html($post_id); ?> <?php echo esc_html($item['post_title'] ?? ''); ?></a>
@@ -4600,12 +4935,12 @@ final class LinguaRank_AI_Plugin {
                 <option value="auto" <?php selected($saved_source, 'auto'); ?>><?php echo esc_html($this->t('auto_detect')); ?></option>
                 <?php foreach ($this->language_codes() as $code) : ?>
                     <option value="<?php echo esc_attr($code); ?>" <?php selected($saved_source, $code); ?>>
-                        <?php echo esc_html($languages[$code]['flag'] . ' ' . $languages[$code]['native']); ?>
+                        <?php echo esc_html($languages[$code]['native']); ?>
                     </option>
                 <?php endforeach; ?>
             </select>
             <p class="description">
-                <?php echo esc_html($this->t('detected_as')); ?> <strong><?php echo esc_html($languages[$source_language]['flag'] . ' ' . $languages[$source_language]['native']); ?></strong>
+                <?php echo esc_html($this->t('detected_as')); ?> <strong><?php echo wp_kses($this->render_language_inline($source_language, $languages[$source_language] ?? array('native' => strtoupper($source_language))), $this->allowed_admin_html()); ?></strong>
             </p>
             <p class="description"><?php echo esc_html($this->t('source_change_note')); ?></p>
             <p><strong><?php echo esc_html($this->t('source_snapshot')); ?> <?php echo wp_kses($this->admin_help('source_hash'), $this->allowed_admin_html()); ?>:</strong><br><code><?php echo esc_html(substr($hash, 0, 12)); ?></code></p>

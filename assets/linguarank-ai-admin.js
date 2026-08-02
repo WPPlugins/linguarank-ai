@@ -406,6 +406,122 @@
         $target.prop('hidden', false).addClass('is-active');
     }
 
+    function activateSettingsSection(section) {
+        var $workspace = $('[data-linguarank-ai-settings-workspace]');
+        var $target = $('[data-linguarank-ai-settings-panel="' + section + '"]');
+
+        if (!$workspace.length) {
+            return;
+        }
+        if (!$target.length) {
+            section = 'providers';
+            $target = $('[data-linguarank-ai-settings-panel="providers"]');
+        }
+
+        $workspace.find('[data-linguarank-ai-settings-tab]')
+            .removeClass('is-active')
+            .attr({ 'aria-selected': 'false', tabindex: '-1' });
+        $workspace.find('[data-linguarank-ai-settings-tab="' + section + '"]')
+            .addClass('is-active')
+            .attr({ 'aria-selected': 'true', tabindex: '0' });
+        $workspace.find('[data-linguarank-ai-settings-panel]')
+            .prop('hidden', true)
+            .removeClass('is-active');
+        $target.prop('hidden', false).addClass('is-active');
+
+        try {
+            window.sessionStorage.setItem('linguarank-ai-settings-section', section);
+        } catch (error) {
+            // The settings navigation still works when storage is unavailable.
+        }
+    }
+
+    function settingsControlState(element) {
+        var $element = $(element);
+        var type = String($element.attr('type') || '').toLowerCase();
+
+        if (type === 'checkbox' || type === 'radio') {
+            return element.checked ? '1' : '0';
+        }
+        if ($element.is('select[multiple]')) {
+            return JSON.stringify($element.val() || []);
+        }
+        return String($element.val() || '');
+    }
+
+    function updateSettingsDirtyCount() {
+        var $form = $('#linguarank-ai-settings-form');
+        var changed = 0;
+
+        if (!$form.length || !$form.data('linguarank-ai-settings-ready')) {
+            return;
+        }
+
+        $form.find(':input[name]').not(':button, [type="submit"], [type="hidden"]').each(function () {
+            if (settingsControlState(this) !== String($(this).data('linguarank-ai-initial-state'))) {
+                changed += 1;
+            }
+        });
+
+        $('[data-linguarank-ai-settings-dirty-count]').text(changed);
+        $('.linguarank-ai-settings-heading-actions').toggleClass('has-changes', changed > 0);
+    }
+
+    function prepareSettingsWorkspace() {
+        var $workspace = $('[data-linguarank-ai-settings-workspace]');
+        var $form = $('#linguarank-ai-settings-form');
+        var section = 'providers';
+
+        if (!$workspace.length || !$form.length) {
+            return;
+        }
+
+        $form.find('[data-linguarank-ai-settings-section]').each(function () {
+            var target = String($(this).data('linguarank-ai-settings-section') || 'advanced');
+            var $destination = $workspace.find('[data-linguarank-ai-settings-target="' + target + '"]');
+            if ($destination.length) {
+                if (target === 'advanced' && $(this).is('details')) {
+                    $(this).prop('open', true);
+                }
+                $(this).appendTo($destination);
+            }
+        });
+
+        $form.find('[data-linguarank-ai-settings-source]').prop('hidden', true);
+        $workspace.prop('hidden', false);
+
+        try {
+            section = window.sessionStorage.getItem('linguarank-ai-settings-section') || section;
+        } catch (error) {
+            section = 'providers';
+        }
+        activateSettingsSection(section);
+
+        $form.find(':input[name]').not(':button, [type="submit"], [type="hidden"]').each(function () {
+            $(this).data('linguarank-ai-initial-state', settingsControlState(this));
+        });
+        $form.data('linguarank-ai-settings-ready', true);
+        updateSettingsDirtyCount();
+    }
+
+    function normalizeThirdPartyNotices() {
+        var $header = $('.linguarank-ai-dashboard .linguarank-ai-header');
+        var $notices = $header.find('.notice, .updated, .error').filter(function () {
+            return !$(this).hasClass('linguarank-ai-ajax-result');
+        });
+
+        if (!$header.length || !$notices.length) {
+            return;
+        }
+
+        var $stack = $('.linguarank-ai-dashboard > .linguarank-ai-notice-stack');
+        if (!$stack.length) {
+            $stack = $('<div class="linguarank-ai-notice-stack" aria-live="polite"></div>');
+            $stack.insertAfter($header);
+        }
+        $notices.detach().appendTo($stack);
+    }
+
     function tabFromHash() {
         var hash = String(window.location.hash || '').replace(/^#linguarank-ai-/, '').replace(/^#/, '');
         return hash || 'overview';
@@ -430,6 +546,13 @@
 
     $(function () {
         activateDashboardTab(tabFromHash());
+        prepareSettingsWorkspace();
+        normalizeThirdPartyNotices();
+        window.setTimeout(normalizeThirdPartyNotices, 350);
+        var dashboardHeader = document.querySelector('.linguarank-ai-dashboard .linguarank-ai-header');
+        if (dashboardHeader && window.MutationObserver) {
+            new window.MutationObserver(normalizeThirdPartyNotices).observe(dashboardHeader, { childList: true, subtree: true });
+        }
         $('[data-linguarank-ai-language-search]').each(function () {
             filterLanguagePicker($(this));
         });
@@ -448,6 +571,15 @@
         } else {
             window.location.hash = 'linguarank-ai-' + tab;
         }
+    });
+
+    $(document).on('click', '[data-linguarank-ai-settings-tab]', function (event) {
+        event.preventDefault();
+        activateSettingsSection(String($(this).data('linguarank-ai-settings-tab') || 'providers'));
+    });
+
+    $(document).on('input change', '#linguarank-ai-settings-form :input', function () {
+        updateSettingsDirtyCount();
     });
 
     $(document).on('input', '[data-linguarank-ai-language-search]', function () {
@@ -555,6 +687,35 @@
         var $button = $(this);
         setButtonBusy($button, true);
         ajaxSimpleAction('linguarank_ai_elementor_matrix', {}, $button, '[data-linguarank-ai-compatibility-output]', 'matrixHtml');
+    });
+
+    $(document).on('click', '[data-linguarank-ai-material-filter]', function () {
+        var $button = $(this);
+        var filter = String($button.data('linguarank-ai-material-filter') || 'all');
+
+        $('[data-linguarank-ai-material-filter]').removeClass('is-active');
+        $button.addClass('is-active');
+        $('[data-linguarank-ai-material-state]').each(function () {
+            var state = String($(this).data('linguarank-ai-material-state') || 'need');
+            var visible = filter === 'all' || state === filter || (filter === 'need' && state === 'running');
+            $(this).prop('hidden', !visible);
+            if (!visible) {
+                $(this).find('input[data-linguarank-ai-bulk-post]').prop('checked', false);
+            }
+        });
+    });
+
+    $(document).on('toggle', '.linguarank-ai-row-menu', function () {
+        if (!this.open) {
+            return;
+        }
+        $('.linguarank-ai-row-menu').not(this).prop('open', false);
+    });
+
+    $(document).on('click', function (event) {
+        if (!$(event.target).closest('.linguarank-ai-row-menu').length) {
+            $('.linguarank-ai-row-menu').prop('open', false);
+        }
     });
 
     $(document).on('click', '.linguarank-ai-run-translate', function (event) {
