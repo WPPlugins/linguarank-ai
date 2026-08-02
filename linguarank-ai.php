@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LinguaRank AI
  * Description: AI translation and SEO localization for Polylang, Gutenberg, Elementor, and ACF, with provider fallback.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: irbiscss
  * Author URI: https://profiles.wordpress.org/irbiscss/
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LINGUARANK_AI_VERSION', '1.2.0');
+define('LINGUARANK_AI_VERSION', '1.2.1');
 define('LINGUARANK_AI_PLUGIN_FILE', __FILE__);
 define('LINGUARANK_AI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LINGUARANK_AI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -1312,6 +1312,7 @@ final class LinguaRank_AI_Plugin {
 
         if ($is_plugin_screen || $is_post_screen) {
             wp_enqueue_style('linguarank-ai-admin', LINGUARANK_AI_PLUGIN_URL . 'assets/linguarank-ai-admin.css', array(), LINGUARANK_AI_VERSION);
+            wp_enqueue_style('linguarank-ai-design-system', LINGUARANK_AI_PLUGIN_URL . 'assets/linguarank-ai-design-system.css', array('linguarank-ai-admin'), LINGUARANK_AI_VERSION);
             wp_enqueue_script('linguarank-ai-admin', LINGUARANK_AI_PLUGIN_URL . 'assets/linguarank-ai-admin.js', array('jquery'), LINGUARANK_AI_VERSION, true);
             if (function_exists('wp_set_script_translations')) {
                 wp_set_script_translations('linguarank-ai-admin', 'linguarank-ai', LINGUARANK_AI_PLUGIN_DIR . 'languages');
@@ -2844,6 +2845,8 @@ final class LinguaRank_AI_Plugin {
         $feature_texts = array(
             'en' => array(
                 'tab_compatibility' => 'Compatibility',
+                'header_api_ready' => 'AI ready',
+                'header_api_setup' => 'Set up AI',
                 'structured_glossary' => 'Structured glossary',
                 'structured_glossary_note' => 'Exact terms can apply to every language or only one target language. Preserve rules are also protected before the AI request.',
                 'source_term' => 'Source term',
@@ -2906,6 +2909,8 @@ final class LinguaRank_AI_Plugin {
             ),
             'ru' => array(
                 'tab_compatibility' => 'Совместимость',
+                'header_api_ready' => 'AI подключен',
+                'header_api_setup' => 'Настройте AI',
                 'structured_glossary' => 'Структурированный глоссарий',
                 'structured_glossary_note' => 'Точное правило действует для всех языков или только для выбранного. Термины «не переводить» защищаются еще до запроса к AI.',
                 'source_term' => 'Исходный термин',
@@ -2968,6 +2973,8 @@ final class LinguaRank_AI_Plugin {
             ),
             'uk' => array(
                 'tab_compatibility' => 'Сумісність',
+                'header_api_ready' => 'AI підключено',
+                'header_api_setup' => 'Налаштуйте AI',
                 'structured_glossary' => 'Структурований глосарій',
                 'structured_glossary_note' => 'Точне правило діє для всіх мов або лише для вибраної. Терміни «не перекладати» захищаються ще до запиту до AI.',
                 'source_term' => 'Вихідний термін',
@@ -3987,11 +3994,17 @@ final class LinguaRank_AI_Plugin {
                         <img src="<?php echo esc_url(LINGUARANK_AI_PLUGIN_URL . 'assets/brand-icon-256.png'); ?>" alt="">
                     </span>
                     <div class="linguarank-ai-brand-copy">
-                        <h1>LinguaRank AI</h1>
+                        <div class="linguarank-ai-brand-title">
+                            <h1>LinguaRank AI</h1>
+                            <span class="linguarank-ai-release-badge">v<?php echo esc_html(LINGUARANK_AI_VERSION); ?></span>
+                        </div>
                         <p class="linguarank-ai-lead"><?php echo esc_html($this->t('header_lead')); ?></p>
                     </div>
                 </div>
-                <span class="linguarank-ai-version"><a href="<?php echo esc_url('https://profiles.wordpress.org/irbiscss/'); ?>" target="_blank" rel="noopener noreferrer">by irbiscss</a></span>
+                <div class="linguarank-ai-header-actions">
+                    <span class="linguarank-ai-connection-state <?php echo esc_attr($wordpress_ai_ready ? 'is-ready' : 'is-setup'); ?>"><i aria-hidden="true"></i><?php echo esc_html($this->t($wordpress_ai_ready ? 'header_api_ready' : 'header_api_setup')); ?></span>
+                    <span class="linguarank-ai-version"><a href="<?php echo esc_url('https://profiles.wordpress.org/irbiscss/'); ?>" target="_blank" rel="noopener noreferrer">by irbiscss</a></span>
+                </div>
             </div>
 
             <nav class="linguarank-ai-section-tabs" aria-label="<?php echo esc_attr($this->t('dashboard_tabs')); ?>">

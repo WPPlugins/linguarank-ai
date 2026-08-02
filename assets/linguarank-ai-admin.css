@@ -190,8 +190,10 @@
     color: #fff;
     font-size: 12px;
     font-weight: 400;
+    letter-spacing: 0;
     line-height: 1.45;
     text-align: left;
+    text-transform: none;
     white-space: normal;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
 }

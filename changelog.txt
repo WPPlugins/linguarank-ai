@@ -1,5 +1,11 @@
 LinguaRank AI changelog
 
+= 1.2.1 =
+* Added a cohesive admin design system based on the refreshed LinguaRank workspace concept.
+* Unified navigation, panels, cards, tables, forms, status badges, and responsive layouts across every plugin section.
+* Added a compact version badge and AI connection status to the product header.
+* Refined section spacing and kept help tooltips in normal sentence case for easier reading.
+
 = 1.2.0 =
 * Split translation, provider, content-adapter, and admin responsibilities into smaller internal modules.
 * Added a language-aware structured glossary with preserve/required-translation rules and CSV import/export.
