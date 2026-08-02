@@ -1072,13 +1072,19 @@ body.toplevel_page_linguarank-ai {
 .linguarank-ai-dashboard .button,
 .linguarank-ai-dashboard button.button,
 .linguarank-ai-dashboard input[type="submit"].button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 40px;
     padding: 7px 17px;
     border-radius: 11px;
+    box-sizing: border-box;
     font-family: inherit;
     font-size: 13px;
     font-weight: 700;
     line-height: 1.2;
+    text-align: center;
+    vertical-align: middle;
 }
 
 .linguarank-ai-dashboard .button.button-primary,
@@ -1211,6 +1217,18 @@ body.toplevel_page_linguarank-ai {
     gap: 9px;
 }
 
+.linguarank-ai-dashboard .linguarank-ai-review-actions > .button,
+.linguarank-ai-dashboard .linguarank-ai-visual-card > div > .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin: 0;
+    line-height: 1.2;
+    text-align: center;
+    vertical-align: middle;
+}
+
 .linguarank-ai-dashboard .linguarank-ai-visual-grid,
 .linguarank-ai-dashboard .linguarank-ai-media-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1273,6 +1291,141 @@ body.toplevel_page_linguarank-ai {
 .linguarank-ai-dashboard .linguarank-ai-cost-settings,
 .linguarank-ai-dashboard .linguarank-ai-feature-switches {
     border-left-width: 1px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-card {
+    display: grid;
+    gap: 17px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-heading {
+    display: grid;
+    gap: 5px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-heading strong {
+    color: var(--lr-heading);
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-heading small {
+    color: var(--lr-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-options {
+    display: grid;
+    gap: 3px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 50px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 10px 15px;
+    border: 1px solid #e3ece7;
+    border-radius: 13px;
+    background: #fbfdfc;
+    color: var(--lr-heading);
+    cursor: pointer;
+    transition: border-color .16s ease, background-color .16s ease;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option:hover {
+    border-color: #c8ddd2;
+    background: #f8fcfa;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option > span {
+    min-width: 0;
+    margin: 0;
+    color: var(--lr-heading);
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option > em {
+    justify-self: end;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #e0f4e8;
+    color: #0b8a5d;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option > em.is-muted {
+    background: #f0f4f2;
+    color: #91a39a;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option input[type="checkbox"] {
+    position: relative !important;
+    display: block !important;
+    width: 16px !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    border: 1px solid #94a69d !important;
+    border-radius: 2px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option input[type="checkbox"]:checked {
+    border-color: #11845d !important;
+    background: #11845d !important;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option input[type="checkbox"]:checked::before {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    width: 7px !important;
+    height: 4px !important;
+    margin: 0 !important;
+    border: solid #fff !important;
+    border-width: 0 0 2px 2px !important;
+    transform: translate(-50%, -62%) rotate(-45deg) !important;
+    transform-origin: center !important;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-coverage-option input[type="checkbox"]:focus-visible {
+    outline: 2px solid rgba(17, 132, 93, .2) !important;
+    outline-offset: 2px !important;
+}
+
+@media (max-width: 600px) {
+    .linguarank-ai-dashboard .linguarank-ai-coverage-option {
+        grid-template-columns: 16px minmax(0, 1fr);
+        gap: 9px 11px;
+        padding: 11px 13px;
+    }
+
+    .linguarank-ai-dashboard .linguarank-ai-coverage-option > em {
+        grid-column: 2;
+        justify-self: start;
+    }
 }
 
 .linguarank-ai-dashboard .linguarank-ai-provider-grid + .linguarank-ai-custom-provider {
@@ -1767,6 +1920,59 @@ body.toplevel_page_linguarank-ai {
     background: var(--lr-surface);
 }
 
+.linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-tools-row {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-import-form {
+    display: grid;
+    grid-template-columns: minmax(260px, 360px) max-content;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-import-form input[type="file"] {
+    flex: 1 1 280px;
+    width: auto;
+    max-width: 360px;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-tools-row > .button,
+.linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-import-form > .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    margin: 0;
+    padding: 0 16px;
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-language-flag {
+    display: grid;
+    place-items: center;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-language-flag .linguarank-ai-flag-image.is-picker {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    width: 28px;
+    height: 19px;
+    margin: 0;
+    transform: translate(-50%, -50%);
+    object-position: center;
+}
+
 @media (max-width: 1180px) {
     .linguarank-ai-dashboard .linguarank-ai-health-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1832,6 +2038,24 @@ body.toplevel_page_linguarank-ai {
     .linguarank-ai-dashboard .linguarank-ai-queue-panel .linguarank-ai-queue-card {
         grid-template-columns: 22px 28px minmax(140px, 1fr) minmax(150px, .85fr) 100px;
         gap: 10px;
+    }
+}
+
+@media (max-width: 782px) {
+    .linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-tools-row > .button,
+    .linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-import-form,
+    .linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-import-form input[type="file"],
+    .linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-import-form > .button {
+        width: 100%;
+        max-width: none;
+    }
+
+    .linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-import-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .linguarank-ai-dashboard #linguarank-ai-settings .linguarank-ai-tools-row {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -2038,4 +2262,642 @@ body.toplevel_page_linguarank-ai {
     .linguarank-ai-dashboard .linguarank-ai-settings-heading-actions .button {
         width: 100%;
     }
+}
+
+/* Queue, materials, glossary, and settings refinements from the product mockup. */
+.linguarank-ai-dashboard .linguarank-ai-bulk-activity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-bulk-pause,
+.linguarank-ai-dashboard .linguarank-ai-bulk-resume {
+    display: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-bulk-toolbar.is-running:not(.is-paused) .linguarank-ai-bulk-pause,
+.linguarank-ai-dashboard .linguarank-ai-bulk-toolbar.is-running.is-paused .linguarank-ai-bulk-resume {
+    display: inline-flex;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-bulk-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border: 1px solid #dce9e1;
+    border-radius: 999px;
+    background: #f7faf8;
+    color: #71887c;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-bulk-state > i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #a7b8af;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-bulk-activity.is-active .linguarank-ai-bulk-state {
+    border-color: #d9ece2;
+    background: #f2f8f4;
+    color: var(--lr-primary);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-bulk-activity.is-active .linguarank-ai-bulk-state > i {
+    background: var(--lr-primary);
+    box-shadow: 0 0 0 3px rgba(15, 122, 82, .14);
+    animation: linguarank-ai-soft-pulse 2.4s ease-in-out infinite;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-bulk-metrics {
+    color: #8b9c93;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 550;
+}
+
+.linguarank-ai-dashboard #linguarank-ai-materials .linguarank-ai-content-table tbody td {
+    height: 106px;
+    box-sizing: border-box;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress {
+    gap: 8px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress-top > .linguarank-ai-progress-message {
+    display: block !important;
+    min-width: 0;
+    overflow: hidden;
+    color: #84988e;
+    font-size: 12.5px;
+    font-weight: 650;
+    line-height: 1.35;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress.is-running .linguarank-ai-progress-message {
+    color: var(--lr-primary);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress-top > strong {
+    display: block;
+    margin: 0;
+    color: #91a39a;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.35;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress-track {
+    height: 5px;
+    border-color: #cfe0d7;
+    background: #edf3ef;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-material-progress-cell .linguarank-ai-progress-track span {
+    background: var(--lr-primary);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-actions {
+    position: relative;
+    display: table-cell;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-actions-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-row-actions-inner > .button {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 100px;
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+    margin-bottom: 16px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-heading h2,
+.linguarank-ai-dashboard .linguarank-ai-glossary-heading p {
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-heading h2 {
+    color: var(--lr-heading);
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-heading p {
+    max-width: 720px;
+    margin-top: 6px;
+    color: #7d9089;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-heading-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 10px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-heading-actions > a,
+.linguarank-ai-dashboard .linguarank-ai-glossary-import-form > label {
+    padding: 9px 5px;
+    border: 0;
+    background: transparent;
+    color: #5d7a6c;
+    font-size: 12.5px;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-heading-actions > a:hover,
+.linguarank-ai-dashboard .linguarank-ai-glossary-import-form > label:hover {
+    color: var(--lr-primary);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-import-form input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-editor-card {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    align-items: start;
+    gap: 26px;
+    padding: 24px 26px;
+    border: 1px solid var(--lr-line);
+    border-radius: 20px;
+    background: #fff;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-editor-card > aside {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-editor-card > aside label > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 8px;
+    color: #3c5a4c;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-preset-preview {
+    overflow: hidden;
+    border: 1px solid #cfe4d9;
+    border-radius: 13px;
+    background: #f4fbf7;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-preset-preview > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #deeee5;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-preset-preview small {
+    color: #6f8b7d;
+    font-size: 10px;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-preset-preview strong {
+    color: #087a54;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-preset-preview p {
+    max-height: 180px;
+    overflow: auto;
+    margin: 0;
+    padding: 11px 12px;
+    color: #355849;
+    font-size: 11.5px;
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-preset-preview.is-empty {
+    border-color: #e2eae5;
+    background: #fafcfb;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-preset-preview.is-empty p {
+    color: #81938a;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-coverage {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-top: 16px;
+    border-top: 1px solid #eef3f0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-coverage > small {
+    color: #8b9c93;
+    font-size: 11px;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-coverage > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid #eef3f0;
+    border-radius: 10px;
+    background: #f7faf8;
+    color: #2e5344;
+    font-size: 12.5px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-coverage b { font-weight: 650; }
+.linguarank-ai-dashboard .linguarank-ai-glossary-coverage code {
+    padding: 0;
+    background: transparent;
+    color: #8b9c93;
+    font-size: 10.5px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-instructions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-instructions-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-instructions-heading strong {
+    color: var(--lr-heading);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-instructions-heading span,
+.linguarank-ai-dashboard .linguarank-ai-glossary-instructions > p {
+    margin: 0;
+    color: #8b9c93;
+    font-size: 11.5px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-code-editor > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-insert-glossary-example {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #16845d;
+    font: inherit;
+    font-weight: 750;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-code-editor {
+    overflow: hidden;
+    border: 1px solid var(--lr-line);
+    border-radius: 14px;
+    background: #fbfdfc;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-code-editor > span {
+    display: block;
+    padding: 9px 14px;
+    border-bottom: 1px solid #eef3f0;
+    background: #f7faf8;
+    color: #8b9c93;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-code-editor textarea {
+    display: block;
+    width: 100%;
+    min-height: 250px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #2e4a3c;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    box-shadow: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-structured-glossary {
+    display: block;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--lr-line);
+    border-radius: 20px;
+    background: #fff;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-structured-glossary > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px 26px 16px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-structured-glossary > header h3,
+.linguarank-ai-dashboard .linguarank-ai-structured-glossary > header p {
+    margin: 0;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-structured-glossary > header h3 {
+    color: var(--lr-heading);
+    font-size: 16px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-structured-glossary > header p {
+    margin-top: 5px;
+    color: #7d9089;
+    font-size: 12.5px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-structured-glossary .linguarank-ai-add-glossary-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-right: 16px;
+    padding-left: 16px;
+    border-color: #d9ece2;
+    background: #f2f8f4;
+    color: var(--lr-primary);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-structured-glossary .linguarank-ai-add-glossary-row .dashicons {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin: 0 8px 0 0;
+    color: #16845d;
+    font-size: 16px;
+    line-height: 16px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-columns,
+.linguarank-ai-dashboard .linguarank-ai-glossary-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) minmax(110px, .85fr) minmax(140px, 1fr) minmax(150px, 1.3fr) 40px;
+    align-items: center;
+    gap: 12px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-columns {
+    padding: 11px 26px;
+    border-top: 1px solid #eef3f0;
+    border-bottom: 1px solid #eef3f0;
+    background: #f7faf8;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-columns span {
+    color: #8b9c93;
+    font-size: 10.5px;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-table { display: block; }
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-row {
+    padding: 12px 26px;
+    border: 0;
+    border-bottom: 1px solid #f2f6f4;
+    border-radius: 0;
+    background: #fff;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-row label > span { display: none; }
+.linguarank-ai-dashboard .linguarank-ai-glossary-row input,
+.linguarank-ai-dashboard .linguarank-ai-glossary-row select {
+    min-height: 40px;
+    border-color: #e6efe9;
+    border-radius: 10px;
+    background: #fbfdfc;
+    box-shadow: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-row input[name*="[source]"],
+.linguarank-ai-dashboard .linguarank-ai-glossary-row input[name*="[translation]"] {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-remove-glossary-row {
+    border: 1px solid #f0e2e2;
+    border-radius: 10px;
+    background: #fff;
+    color: #b06d6d;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-glossary-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 0 4px;
+    color: #8b9c93;
+    font-size: 12px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-token-mode {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--lr-line);
+    border-radius: 15px;
+    background: #f9fcfa;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-token-mode > legend {
+    padding: 0 5px;
+    color: var(--lr-heading);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-token-mode > p {
+    margin: 0 0 12px;
+    color: #7d9089;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-token-mode > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-token-mode > div > label {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+    gap: 9px;
+    min-height: 82px;
+    box-sizing: border-box;
+    padding: 13px;
+    border: 1px solid var(--lr-line);
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-token-mode > div > label.is-selected,
+.linguarank-ai-dashboard .linguarank-ai-token-mode > div > label:has(input:checked) {
+    border-color: #8ebea7;
+    background: #f0f8f3;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-token-mode input { margin: 2px 0 0; }
+.linguarank-ai-dashboard .linguarank-ai-token-mode span { display: grid; gap: 5px; }
+.linguarank-ai-dashboard .linguarank-ai-token-mode strong { color: var(--lr-heading); font-size: 12.5px; }
+.linguarank-ai-dashboard .linguarank-ai-token-mode small { color: #7d9089; font-size: 11.5px; line-height: 1.4; }
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section input[type="checkbox"] {
+    display: inline-grid;
+    place-content: center;
+    width: 16px;
+    min-width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid #b9cdc2;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: none;
+    color: #fff;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section input[type="checkbox"]:checked {
+    border-color: #0f7a52;
+    background-color: #0f7a52;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section input[type="checkbox"]:checked::before {
+    content: "";
+    width: 7px;
+    height: 4px;
+    margin: -1px 0 0;
+    border: solid #fff;
+    border-width: 0 0 2px 2px;
+    transform: rotate(-45deg);
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section input[type="checkbox"]:focus-visible {
+    border-color: #0f7a52;
+    outline: 2px solid rgba(15, 122, 82, .2);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section input[type="radio"] {
+    accent-color: #0f7a52;
+}
+
+.linguarank-ai-dashboard .linguarank-ai-settings-section input[type="radio"]:focus-visible {
+    outline: 2px solid rgba(15, 122, 82, .2);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+@media (max-width: 1100px) {
+    .linguarank-ai-dashboard .linguarank-ai-glossary-editor-card { grid-template-columns: minmax(0, 1fr); }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-editor-card > aside { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr); }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-coverage { padding-top: 0; padding-left: 16px; border-top: 0; border-left: 1px solid #eef3f0; }
+}
+
+@media (max-width: 782px) {
+    .linguarank-ai-dashboard .linguarank-ai-bulk-activity { width: 100%; margin-left: 0; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-heading { align-items: flex-start; flex-direction: column; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-heading-actions { flex-wrap: wrap; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-editor-card { padding: 20px; border-radius: 16px; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-editor-card > aside { display: flex; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-coverage { padding-top: 16px; padding-left: 0; border-top: 1px solid #eef3f0; border-left: 0; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-columns { display: none; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px 20px; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-row label > span { display: block; }
+    .linguarank-ai-dashboard .linguarank-ai-remove-glossary-row { grid-column: 2; justify-self: end; }
+    .linguarank-ai-dashboard .linguarank-ai-glossary-footer { align-items: flex-start; flex-direction: column; }
+    .linguarank-ai-dashboard .linguarank-ai-token-mode > div { grid-template-columns: minmax(0, 1fr); }
 }

@@ -240,7 +240,11 @@
     }
 
     function updateBulkState(text) {
-        $('[data-linguarank-ai-bulk-state]').text(text || '');
+        var $activity = $('[data-linguarank-ai-bulk-state]');
+        var $toolbar = $activity.closest('.linguarank-ai-bulk-toolbar');
+        $activity.find('.linguarank-ai-bulk-state-label').text(text || '');
+        $activity.toggleClass('is-active', bulkState.running && !bulkState.paused);
+        $toolbar.toggleClass('is-running', bulkState.running).toggleClass('is-paused', bulkState.paused);
     }
 
     function runNextBulkItem($button) {
@@ -633,6 +637,38 @@
         $(this).closest('[data-linguarank-ai-glossary-row]').remove();
     });
 
+    $(document).on('change', '.linguarank-ai-glossary-import-form input[type="file"]', function () {
+        if (this.files && this.files.length && this.form) {
+            this.form.submit();
+        }
+    });
+
+    function updateGlossaryPresetPreview(select) {
+        var $select = $(select);
+        var option = select.options[select.selectedIndex];
+        var $preview = $select.closest('aside').find('[data-linguarank-ai-glossary-preset-preview]');
+        var rules = option ? String(option.getAttribute('data-preset-rules') || '').trim() : '';
+        var label = option ? String(option.textContent || '').trim() : '';
+        var emptyText = String($preview.attr('data-empty-text') || '');
+
+        $preview.toggleClass('is-empty', !rules);
+        $preview.find('[data-linguarank-ai-glossary-preset-label]').text(label);
+        $preview.find('[data-linguarank-ai-glossary-preset-rules]').text(rules || emptyText);
+    }
+
+    $(document).on('change', '[data-linguarank-ai-glossary-preset]', function () {
+        updateGlossaryPresetPreview(this);
+    });
+
+    $('[data-linguarank-ai-glossary-preset]').each(function () {
+        updateGlossaryPresetPreview(this);
+    });
+
+    $(document).on('change', '.linguarank-ai-token-mode input[type="radio"]', function () {
+        $(this).closest('.linguarank-ai-token-mode').find('label').removeClass('is-selected');
+        $(this).closest('label').addClass('is-selected');
+    });
+
     $(document).on('change', '[data-linguarank-ai-reviewer]', function () {
         var $select = $(this);
         $select.prop('disabled', true);
@@ -821,6 +857,7 @@
     $(document).on('click', '.linguarank-ai-bulk-pause', function (event) {
         event.preventDefault();
         bulkState.paused = true;
+        updateBulkState(LinguaRankAIAdmin.strings.queueStatusRunning + ' / paused');
     });
 
     $(document).on('click', '.linguarank-ai-bulk-resume', function (event) {
@@ -829,7 +866,18 @@
             return;
         }
         bulkState.paused = false;
+        updateBulkState(LinguaRankAIAdmin.strings.queueStatusRunning || 'Running');
         runNextBulkItem($(this));
+    });
+
+    $(document).on('click', '.linguarank-ai-insert-glossary-example', function (event) {
+        event.preventDefault();
+        var $textarea = $(this).closest('.linguarank-ai-glossary-code-editor').find('textarea');
+        var example = 'FOB = preserve exactly\nSEO: adapt Title and Meta Description to target-language search intent.';
+        var current = String($textarea.val() || '').trim();
+        if (current.indexOf('FOB = preserve exactly') === -1) {
+            $textarea.val((current ? current + '\n' : '') + example).trigger('input').trigger('change').focus();
+        }
     });
 
     $(document).on('click', '.linguarank-ai-review-action', function (event) {

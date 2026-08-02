@@ -505,11 +505,11 @@ trait LinguaRank_AI_Content_Adapters_Trait {
 
         $translated_block_id = absint($result);
         if ($this->polylang_active()) {
-            pll_set_post_language($block_id, $source_language);
-            pll_set_post_language($translated_block_id, $language);
+            LinguaRank_AI_Language_Bridge::set_post_language($block_id, $source_language);
+            LinguaRank_AI_Language_Bridge::set_post_language($translated_block_id, $language);
             $translations[$source_language] = absint($block_id);
             $translations[$language] = $translated_block_id;
-            pll_save_post_translations($translations);
+            LinguaRank_AI_Language_Bridge::save_post_translations($translations);
         }
 
         return $translated_block_id;
@@ -523,11 +523,11 @@ trait LinguaRank_AI_Content_Adapters_Trait {
         return preg_replace_callback('/href=(["\'])(.*?)\1/i', function ($match) use ($language) {
             $url = html_entity_decode((string) $match[2], ENT_QUOTES, get_bloginfo('charset') ?: 'UTF-8');
             $post_id = url_to_postid($url);
-            if (!$post_id || !function_exists('pll_get_post')) {
+            if (!$post_id || !$this->polylang_active()) {
                 return $match[0];
             }
 
-            $translated_id = absint(pll_get_post($post_id, $language));
+            $translated_id = LinguaRank_AI_Language_Bridge::translated_post($post_id, $language);
             if (!$translated_id || $translated_id === $post_id) {
                 return $match[0];
             }
@@ -601,13 +601,13 @@ trait LinguaRank_AI_Content_Adapters_Trait {
         }
 
         $translation_post_id = absint($result);
-        pll_set_post_language($source_post->ID, $source_language);
-        pll_set_post_language($translation_post_id, $language);
+        LinguaRank_AI_Language_Bridge::set_post_language($source_post->ID, $source_language);
+        LinguaRank_AI_Language_Bridge::set_post_language($translation_post_id, $language);
 
         $translations = $this->polylang_post_translations($source_post->ID);
         $translations[$source_language] = absint($source_post->ID);
         $translations[$language] = $translation_post_id;
-        pll_save_post_translations($translations);
+        LinguaRank_AI_Language_Bridge::save_post_translations($translations);
 
         update_post_meta($translation_post_id, '_linguarank_ai_source_post_id', absint($source_post->ID));
         update_post_meta($translation_post_id, '_linguarank_ai_source_language', $language);
@@ -617,6 +617,7 @@ trait LinguaRank_AI_Content_Adapters_Trait {
         $this->copy_translation_taxonomies($source_post, $translation_post_id, $language);
         $this->copy_translation_meta($source_post->ID, $translation_post_id, $seo, $custom_meta, $source_language, $language);
         LinguaRank_AI_Workflow::save_generated_fingerprint($translation_post_id, $this->source_hash(get_post($translation_post_id)));
+        do_action('linguarank_ai_translation_saved', absint($source_post->ID), $translation_post_id, sanitize_key($source_language), sanitize_key($language));
 
         return $translation_post_id;
     }
@@ -811,16 +812,16 @@ trait LinguaRank_AI_Content_Adapters_Trait {
     }
 
     private function translated_term_id($term_id, $language, $source_language = '') {
-        if (!function_exists('pll_get_term_translations')) {
+        if (!$this->polylang_active()) {
             return 0;
         }
 
-        $translations = pll_get_term_translations(absint($term_id));
+        $translations = LinguaRank_AI_Language_Bridge::term_translations($term_id);
         if (is_array($translations) && !empty($translations[$language])) {
             return absint($translations[$language]);
         }
 
-        if ($this->option('translate_taxonomy_terms') !== '1' || !function_exists('pll_set_term_language') || !function_exists('pll_save_term_translations')) {
+        if ($this->option('translate_taxonomy_terms') !== '1') {
             return 0;
         }
 
@@ -829,7 +830,7 @@ trait LinguaRank_AI_Content_Adapters_Trait {
             return 0;
         }
 
-        $source_language = $source_language ?: (function_exists('pll_get_term_language') ? $this->normalize_language_code((string) pll_get_term_language($term_id, 'slug')) : '');
+        $source_language = $source_language ?: $this->normalize_language_code(LinguaRank_AI_Language_Bridge::term_language($term_id));
         $source_language = $source_language ?: 'uk';
         $name = $this->translate_plain_text($term->name, $source_language, $language, 'taxonomy term name');
         $description = $term->description ? $this->translate_plain_text($term->description, $source_language, $language, 'taxonomy term description') : '';
@@ -853,12 +854,12 @@ trait LinguaRank_AI_Content_Adapters_Trait {
             return 0;
         }
 
-        pll_set_term_language($term_id, $source_language);
-        pll_set_term_language($new_term_id, $language);
+        LinguaRank_AI_Language_Bridge::set_term_language($term_id, $source_language);
+        LinguaRank_AI_Language_Bridge::set_term_language($new_term_id, $language);
         $translations = is_array($translations) ? $translations : array();
         $translations[$source_language] = absint($term_id);
         $translations[$language] = $new_term_id;
-        pll_save_term_translations($translations);
+        LinguaRank_AI_Language_Bridge::save_term_translations($translations);
 
         return $new_term_id;
     }

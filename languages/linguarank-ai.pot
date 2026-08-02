@@ -1767,6 +1767,14 @@ msgid "Glossary Preset"
 msgstr ""
 
 #: includes/i18n-catalog.php:478
+msgid "Active preset rules"
+msgstr ""
+
+#: includes/i18n-catalog.php:479
+msgid "No additional preset rules. Base and custom glossary rules remain active."
+msgstr ""
+
+#: includes/i18n-catalog.php:478
 msgid "Usage And API Diagnostics"
 msgstr ""
 

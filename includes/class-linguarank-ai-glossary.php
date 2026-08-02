@@ -36,13 +36,13 @@ final class LinguaRank_AI_Glossary {
             if ($language === '' || !preg_match('/^(?:\*|[a-z]{2,3}(?:-[a-z0-9]{2,8})?)$/', $language)) {
                 $language = '*';
             }
-            if (!in_array($mode, array('translate', 'preserve'), true)) {
+            if (!in_array($mode, array('translate', 'preserve', 'preferred'), true)) {
                 $mode = 'translate';
             }
             if ($mode === 'preserve' && $translation === '') {
                 $translation = $source;
             }
-            if ($mode === 'translate' && $translation === '') {
+            if (in_array($mode, array('translate', 'preferred'), true) && $translation === '') {
                 continue;
             }
             $clean[] = array(
@@ -82,6 +82,8 @@ final class LinguaRank_AI_Glossary {
         foreach (self::for_language($entries, $language) as $entry) {
             if ($entry['mode'] === 'preserve') {
                 $line = $entry['source'] . ' = preserve exactly as ' . $entry['translation'];
+            } elseif ($entry['mode'] === 'preferred') {
+                $line = $entry['source'] . ' -> prefer ' . $entry['translation'] . ' when context permits';
             } else {
                 $line = $entry['source'] . ' -> ' . $entry['translation'];
             }

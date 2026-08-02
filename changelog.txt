@@ -1,5 +1,18 @@
 LinguaRank AI changelog
 
+= 1.2.4 =
+* Added translation-context fingerprints for extension-safe translation memory matching.
+* Removed the first-run welcome screen and automatic activation redirect.
+* Kept the standard LinguaRank AI dashboard as the single entry point for setup and translation.
+
+= 1.2.3 =
+* Added the language-provider bridge and extension hooks for trusted add-ons.
+* Added green design-system controls throughout the Settings workspace.
+* Added hooks for fuzzy memory, brand context, provider analytics, routing, and post-translation adapters.
+
+= 1.2.2 =
+* Reorganized Settings into focused sections and replaced the overview grid with compact summaries.
+
 = 1.2.1 =
 * Added a cohesive admin design system based on the refreshed LinguaRank workspace concept.
 * Unified navigation, panels, cards, tables, forms, status badges, and responsive layouts across every plugin section.

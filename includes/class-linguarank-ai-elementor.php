@@ -270,8 +270,8 @@ final class LinguaRank_AI_Elementor {
     }
 
     private static function existing_template_translation($source_id, $language) {
-        if (function_exists('pll_is_translated_post_type') && pll_is_translated_post_type('elementor_library') && function_exists('pll_get_post')) {
-            $translated = absint(pll_get_post($source_id, $language));
+        if (LinguaRank_AI_Language_Bridge::available()) {
+            $translated = LinguaRank_AI_Language_Bridge::translated_post($source_id, $language);
             if ($translated && get_post_type($translated) === 'elementor_library') {
                 return $translated;
             }
@@ -283,22 +283,19 @@ final class LinguaRank_AI_Elementor {
     }
 
     private static function link_template_in_polylang($source_id, $target_id, $language) {
-        if (!function_exists('pll_is_translated_post_type') || !pll_is_translated_post_type('elementor_library')) {
-            return;
-        }
-        if (!function_exists('pll_get_post_language') || !function_exists('pll_set_post_language') || !function_exists('pll_save_post_translations')) {
+        if (!LinguaRank_AI_Language_Bridge::available()) {
             return;
         }
 
-        $source_language = (string) pll_get_post_language($source_id, 'slug');
+        $source_language = LinguaRank_AI_Language_Bridge::post_language($source_id);
         if ($source_language === '') {
             return;
         }
-        pll_set_post_language($target_id, $language);
-        $translations = function_exists('pll_get_post_translations') ? (array) pll_get_post_translations($source_id) : array();
+        LinguaRank_AI_Language_Bridge::set_post_language($target_id, $language);
+        $translations = LinguaRank_AI_Language_Bridge::post_translations($source_id);
         $translations[$source_language] = $source_id;
         $translations[$language] = $target_id;
-        pll_save_post_translations($translations);
+        LinguaRank_AI_Language_Bridge::save_post_translations($translations);
     }
 
     private static function copy_template_taxonomies($source_id, $target_id) {

@@ -827,7 +827,37 @@
 }
 
 .linguarank-ai-import-form input[type="file"] {
-    max-width: 220px;
+    width: min(320px, 100%);
+    max-width: 320px;
+    min-height: 42px;
+    padding: 4px;
+    border: 1px solid #cfddd4;
+    border-radius: 10px;
+    background: #f8fbf9;
+    color: #60746a;
+    font: inherit;
+    line-height: 32px;
+    box-sizing: border-box;
+}
+
+.linguarank-ai-import-form input[type="file"]::file-selector-button {
+    min-height: 32px;
+    margin: 0 10px 0 0;
+    padding: 0 14px;
+    border: 1px solid #c8dacf;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #164f3a;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+
+.linguarank-ai-import-form input[type="file"]::file-selector-button:hover {
+    border-color: #16865f;
+    background: #eef8f2;
+    color: #0e6f4c;
 }
 
 .linguarank-ai-usage-report {
@@ -1562,6 +1592,7 @@
 }
 
 .linguarank-ai-language-flag {
+    position: relative;
     grid-column: 1;
     grid-row: 1;
     display: inline-flex;
@@ -1576,6 +1607,21 @@
     font-size: 20px;
     font-weight: 800;
     line-height: 1;
+    padding: 0;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.linguarank-ai-language-flag > .linguarank-ai-flag-image,
+.linguarank-ai-language-flag > img.linguarank-ai-flag-image {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    flex: 0 0 auto;
+    margin: 0;
+    transform: translate(-50%, -50%);
+    object-position: center;
 }
 
 .linguarank-ai-language-flag.is-emoji {

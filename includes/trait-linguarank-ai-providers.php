@@ -8,6 +8,26 @@ if (!defined('ABSPATH')) {
 }
 
 trait LinguaRank_AI_Providers_Trait {
+    private function token_usage_mode() {
+        $mode = sanitize_key((string) $this->option('token_usage_mode', 'balanced'));
+
+        return in_array($mode, array('economy', 'balanced', 'quality'), true) ? $mode : 'balanced';
+    }
+
+    private function effective_translation_batch_size() {
+        $configured = min(20, max(1, absint($this->option('batch_size', 10))));
+        $mode = $this->token_usage_mode();
+
+        if ($mode === 'economy') {
+            return max(16, $configured);
+        }
+        if ($mode === 'quality') {
+            return min(6, $configured);
+        }
+
+        return $configured;
+    }
+
     private function glossary_instruction($language = '') {
         $glossary = trim((string) $this->option('glossary', ''));
         $default_glossary = self::default_glossary();
@@ -29,6 +49,8 @@ trait LinguaRank_AI_Providers_Trait {
         if ($structured !== '') {
             $glossary .= "\nStructured glossary (mandatory exact rules):\n" . $structured;
         }
+
+        $glossary = (string) apply_filters('linguarank_ai_translation_instructions', $glossary, sanitize_key((string) $language));
 
         $glossary = $this->safe_substr($glossary, 0, 6000);
 
@@ -89,6 +111,17 @@ trait LinguaRank_AI_Providers_Trait {
             return $db_value;
         }
 
+        $fuzzy_value = (string) apply_filters('linguarank_ai_fuzzy_memory_match', '', array(
+            'type' => sanitize_key((string) $type),
+            'source_language' => sanitize_key((string) $source_language),
+            'target_language' => sanitize_key((string) $language),
+            'source_text' => (string) $source_text,
+            'context_hash' => hash('sha256', self::MEMORY_PROMPT_VERSION . '|' . $this->provider_signature() . '|' . $this->glossary_instruction($language)),
+        ));
+        if ($fuzzy_value !== '') {
+            return $fuzzy_value;
+        }
+
         $payload = get_option($key, null);
         if (!is_array($payload) || !isset($payload['value'])) {
             return '';
@@ -115,6 +148,7 @@ trait LinguaRank_AI_Providers_Trait {
             'source_language' => sanitize_key($source_language),
             'target_language' => sanitize_key($language),
             'provider_signature' => $this->provider_signature(),
+            'context_hash' => hash('sha256', self::MEMORY_PROMPT_VERSION . '|' . $this->provider_signature() . '|' . $this->glossary_instruction($language)),
         );
 
         if (!$this->translation_memory_db_set($key, $payload)) {
@@ -127,6 +161,10 @@ trait LinguaRank_AI_Providers_Trait {
 
         $this->translation_memory_index_add($key);
         $this->cleanup_translation_memory();
+        do_action('linguarank_ai_translation_memory_saved', array_merge($payload, array(
+            'memory_key' => $key,
+            'source_text' => (string) $source_text,
+        )));
     }
 
     private function translation_memory_key($type, $source_language, $language, $source_text) {
@@ -169,7 +207,7 @@ trait LinguaRank_AI_Providers_Trait {
         $fallback_enabled = $this->option('provider_fallback', '1') === '1';
 
         if ($mode === 'auto') {
-            return $available;
+            return array_values(array_unique((array) apply_filters('linguarank_ai_provider_chain', $available)));
         }
 
         if (!$this->provider_has_key($mode)) {
@@ -185,7 +223,7 @@ trait LinguaRank_AI_Providers_Trait {
             }
         }
 
-        return array_values(array_unique($providers));
+        return array_values(array_unique((array) apply_filters('linguarank_ai_provider_chain', $providers)));
     }
 
     private function provider_base_order() {
@@ -240,11 +278,15 @@ trait LinguaRank_AI_Providers_Trait {
             try {
                 $started = microtime(true);
                 $text = $this->provider_text($provider, $instructions, $input);
-                $this->record_api_diagnostic($provider, true, 'OK', microtime(true) - $started, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input . "\n" . $text));
+                $elapsed = microtime(true) - $started;
+                $tokens = LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input . "\n" . $text);
+                $this->record_api_diagnostic($provider, true, 'OK', $elapsed, $tokens);
+                do_action('linguarank_ai_provider_request_completed', $provider, true, $elapsed, $tokens, '');
                 $this->record_log('success', $this->t('provider_answered', array($this->provider_label($provider))));
                 return $text;
             } catch (Exception $exception) {
                 $this->record_api_diagnostic($provider, false, $exception->getMessage(), isset($started) ? microtime(true) - $started : 0, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input));
+                do_action('linguarank_ai_provider_request_completed', $provider, false, isset($started) ? microtime(true) - $started : 0, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input), $exception->getMessage());
                 $errors[] = $this->provider_label($provider) . ': ' . $exception->getMessage();
                 $this->record_log('error', $this->t('provider_skipped', array($this->provider_label($provider), $exception->getMessage())));
                 if ($this->should_cooldown_provider($exception->getMessage())) {

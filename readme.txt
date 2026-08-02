@@ -4,7 +4,7 @@ Tags: translation, multilingual, polylang, ai, seo
 Requires at least: 7.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Translate Polylang posts, Gutenberg and Elementor content, ACF fields, and SEO m
 
 LinguaRank AI helps WordPress administrators create translated versions of posts, pages, and supported public post types.
 
-The plugin is made for sites that already use Polylang. Choose a source item, select the target languages, and start the translation. LinguaRank AI creates a separate WordPress item for each language and connects it to the original through Polylang.
+LinguaRank AI is made for sites that use Polylang. Choose a source item, select the target languages, and start the translation. LinguaRank AI creates a separate WordPress item for each language and connects it to the original through Polylang.
 
 The source can be written in any language configured in Polylang. It does not have to be Ukrainian, Russian, English, or Polish.
 
@@ -115,7 +115,7 @@ No. Any language configured in Polylang can be the source language. The source l
 
 = Does the plugin work without Polylang? =
 
-No. Polylang provides the language definitions and connects the translated WordPress items.
+No. Polylang provides the languages, translation relationships, localized URLs, and front-end language switching used by LinguaRank AI.
 
 = Can it translate a long Gutenberg landing page? =
 
@@ -170,6 +170,16 @@ LinguaRank AI does not collect analytics, create an external LinguaRank account,
 The Manrope font is bundled locally for the LinguaRank AI admin interface. Copyright 2018 The Manrope Project Authors. Manrope is licensed under the SIL Open Font License 1.1; the full license is included at `assets/fonts/OFL.txt`. No font is loaded from a remote service.
 
 == Changelog ==
+
+= 1.2.4 =
+* Added translation-context fingerprints so extension memory providers can reject matches created with a different glossary or provider profile.
+* Removed the first-run welcome screen and automatic activation redirect so the free plugin opens only when an administrator chooses it.
+* Kept the standard LinguaRank AI dashboard as the single entry point for setup and translation.
+
+= 1.2.3 =
+* Added a language-provider bridge so optional add-ons can provide languages and translation relationships without direct Polylang coupling.
+* Added extension hooks for brand instructions, fuzzy translation memory, provider routing, request analytics, and post-translation adapters.
+* Updated Settings controls to use the green design-system checkboxes and keyboard focus from the approved interface mockup.
 
 = 1.2.2 =
 * Reorganized Settings into five focused sections with persistent navigation, change tracking, and responsive layouts.

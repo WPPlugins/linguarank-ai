@@ -163,10 +163,10 @@ final class LinguaRank_AI_WooCommerce {
             $taxonomy = substr($key, strlen('attribute_'));
             $slug = (string) get_post_meta(absint($variation_id), $key, true);
             $term = $slug !== '' ? get_term_by('slug', $slug, $taxonomy) : false;
-            if (!$term || !function_exists('pll_get_term')) {
+            if (!$term || !LinguaRank_AI_Language_Bridge::available()) {
                 continue;
             }
-            $translated_id = absint(pll_get_term($term->term_id, $language));
+            $translated_id = LinguaRank_AI_Language_Bridge::translated_term($term->term_id, $language);
             $translated = $translated_id ? get_term($translated_id, $taxonomy) : null;
             if ($translated && !is_wp_error($translated)) {
                 update_post_meta(absint($variation_id), $key, $translated->slug);

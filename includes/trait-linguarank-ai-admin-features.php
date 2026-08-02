@@ -14,10 +14,18 @@ trait LinguaRank_AI_Admin_Features_Trait {
         $languages = $this->languages_config();
         ob_start();
         ?>
-        <div class="linguarank-ai-structured-glossary" data-linguarank-ai-glossary>
-            <div class="linguarank-ai-section-heading">
-                <h3><?php echo esc_html($this->t('structured_glossary')); ?></h3>
-                <p><?php echo esc_html($this->t('structured_glossary_note')); ?></p>
+        <section class="linguarank-ai-structured-glossary" data-linguarank-ai-glossary>
+            <header>
+                <div><h3><?php echo esc_html($this->t('structured_glossary')); ?></h3><p><?php echo esc_html($this->t('structured_glossary_note')); ?></p></div>
+                <button type="button" class="button linguarank-ai-add-glossary-row"><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span><?php echo esc_html($this->t('add_glossary_rule')); ?></button>
+            </header>
+            <div class="linguarank-ai-glossary-columns" aria-hidden="true">
+                <span><?php echo esc_html($this->t('glossary_col_term')); ?></span>
+                <span><?php echo esc_html($this->t('glossary_col_translation')); ?></span>
+                <span><?php echo esc_html($this->t('glossary_col_language')); ?></span>
+                <span><?php echo esc_html($this->t('glossary_col_rule')); ?></span>
+                <span><?php echo esc_html($this->t('glossary_col_context')); ?></span>
+                <span></span>
             </div>
             <div class="linguarank-ai-glossary-table" data-linguarank-ai-glossary-rows>
                 <?php foreach ($entries as $index => $entry) : ?>
@@ -25,8 +33,7 @@ trait LinguaRank_AI_Admin_Features_Trait {
                 <?php endforeach; ?>
             </div>
             <template data-linguarank-ai-glossary-template><?php echo wp_kses($this->render_glossary_row('__INDEX__', array('source' => '', 'translation' => '', 'language' => '*', 'mode' => 'translate', 'note' => ''), $languages), $this->allowed_admin_html()); ?></template>
-            <button type="button" class="button linguarank-ai-add-glossary-row"><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span><?php echo esc_html($this->t('add_glossary_rule')); ?></button>
-        </div>
+        </section>
         <?php
         return trim(ob_get_clean());
     }
@@ -36,11 +43,11 @@ trait LinguaRank_AI_Admin_Features_Trait {
         ob_start();
         ?>
         <div class="linguarank-ai-glossary-row" data-linguarank-ai-glossary-row>
-            <label><span><?php echo esc_html($this->t('source_term')); ?></span><input type="text" name="<?php echo esc_attr($prefix . '[source]'); ?>" value="<?php echo esc_attr($entry['source'] ?? ''); ?>" maxlength="180"></label>
-            <label><span><?php echo esc_html($this->t('target_term')); ?></span><input type="text" name="<?php echo esc_attr($prefix . '[translation]'); ?>" value="<?php echo esc_attr($entry['translation'] ?? ''); ?>" maxlength="240"></label>
-            <label><span><?php echo esc_html($this->t('target_language')); ?></span><select name="<?php echo esc_attr($prefix . '[language]'); ?>"><option value="*" <?php selected(($entry['language'] ?? '*'), '*'); ?>><?php echo esc_html($this->t('all_languages')); ?></option><?php foreach ($languages as $code => $info) : ?><option value="<?php echo esc_attr($code); ?>" <?php selected(($entry['language'] ?? '*'), $code); ?>><?php echo esc_html($info['native'] ?? strtoupper($code)); ?></option><?php endforeach; ?></select></label>
-            <label><span><?php echo esc_html($this->t('rule_mode')); ?></span><select name="<?php echo esc_attr($prefix . '[mode]'); ?>"><option value="translate" <?php selected(($entry['mode'] ?? 'translate'), 'translate'); ?>><?php echo esc_html($this->t('rule_translate')); ?></option><option value="preserve" <?php selected(($entry['mode'] ?? ''), 'preserve'); ?>><?php echo esc_html($this->t('rule_preserve')); ?></option></select></label>
-            <label class="linguarank-ai-glossary-note"><span><?php echo esc_html($this->t('rule_note')); ?></span><input type="text" name="<?php echo esc_attr($prefix . '[note]'); ?>" value="<?php echo esc_attr($entry['note'] ?? ''); ?>" maxlength="300"></label>
+            <label><span><?php echo esc_html($this->t('glossary_col_term')); ?></span><input type="text" name="<?php echo esc_attr($prefix . '[source]'); ?>" value="<?php echo esc_attr($entry['source'] ?? ''); ?>" maxlength="180"></label>
+            <label><span><?php echo esc_html($this->t('glossary_col_translation')); ?></span><input type="text" name="<?php echo esc_attr($prefix . '[translation]'); ?>" value="<?php echo esc_attr($entry['translation'] ?? ''); ?>" maxlength="240"></label>
+            <label><span><?php echo esc_html($this->t('glossary_col_language')); ?></span><select name="<?php echo esc_attr($prefix . '[language]'); ?>"><option value="*" <?php selected(($entry['language'] ?? '*'), '*'); ?>><?php echo esc_html($this->t('all_languages')); ?></option><?php foreach ($languages as $code => $info) : ?><option value="<?php echo esc_attr($code); ?>" <?php selected(($entry['language'] ?? '*'), $code); ?>><?php echo esc_html($info['native'] ?? strtoupper($code)); ?></option><?php endforeach; ?></select></label>
+            <label><span><?php echo esc_html($this->t('glossary_col_rule')); ?></span><select name="<?php echo esc_attr($prefix . '[mode]'); ?>"><option value="preserve" <?php selected(($entry['mode'] ?? ''), 'preserve'); ?>><?php echo esc_html($this->t('rule_preserve')); ?></option><option value="translate" <?php selected(($entry['mode'] ?? 'translate'), 'translate'); ?>><?php echo esc_html($this->t('rule_translate')); ?></option><option value="preferred" <?php selected(($entry['mode'] ?? ''), 'preferred'); ?>><?php echo esc_html($this->t('rule_preferred')); ?></option></select></label>
+            <label class="linguarank-ai-glossary-note"><span><?php echo esc_html($this->t('glossary_col_context')); ?></span><input type="text" name="<?php echo esc_attr($prefix . '[note]'); ?>" value="<?php echo esc_attr($entry['note'] ?? ''); ?>" maxlength="300" placeholder="<?php echo esc_attr($this->t('glossary_context_placeholder')); ?>"></label>
             <button type="button" class="button-link-delete linguarank-ai-remove-glossary-row" title="<?php echo esc_attr($this->t('delete')); ?>" aria-label="<?php echo esc_attr($this->t('delete')); ?>"><span class="dashicons dashicons-trash" aria-hidden="true"></span></button>
         </div>
         <?php

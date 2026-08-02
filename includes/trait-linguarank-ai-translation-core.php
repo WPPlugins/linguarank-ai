@@ -260,7 +260,7 @@ trait LinguaRank_AI_Translation_Core_Trait {
 
     private function gutenberg_safe_batch_chunks($fragments) {
         $fragments = is_array($fragments) ? $fragments : array();
-        $max_items = max(1, absint($this->option('batch_size', 10)));
+        $max_items = $this->effective_translation_batch_size();
         $max_tokens = $this->gutenberg_safe_batch_token_limit();
         $max_chars = $this->gutenberg_safe_batch_char_limit();
         $chunks = array();
