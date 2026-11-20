@@ -71,10 +71,22 @@ final class LinguaRank_AI_Glossary {
         $language = strtolower(str_replace('_', '-', sanitize_text_field((string) $language)));
         $base = strtok($language, '-');
 
-        return array_values(array_filter(self::sanitize_entries($entries), static function ($entry) use ($language, $base) {
-            $target = (string) ($entry['language'] ?? '*');
-            return $target === '*' || $target === $language || ($base && $target === $base);
-        }));
+        $rules = array();
+        $priorities = array();
+        foreach (self::sanitize_entries($entries) as $entry) {
+            $target = $entry['language'];
+            if ($target !== '*' && $target !== $language && $target !== $base) {
+                continue;
+            }
+            $priority = $target === '*' ? 0 : ($target === $language ? 2 : 1);
+            $source = $entry['source'];
+            if (!isset($priorities[$source]) || $priority >= $priorities[$source]) {
+                $rules[$source] = $entry;
+                $priorities[$source] = $priority;
+            }
+        }
+
+        return array_values($rules);
     }
 
     public static function instruction($entries, $language = '') {

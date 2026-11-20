@@ -20,7 +20,7 @@ final class LinguaRank_AI_WooCommerce {
         foreach (array('_purchase_note', '_button_text') as $text_meta_key) {
             $value = (string) get_post_meta(absint($source_id), $text_meta_key, true);
             if ($value !== '') {
-                update_post_meta(absint($translation_id), $text_meta_key, call_user_func($translate, $value, $source_language, $language, 'WooCommerce product text'));
+                update_post_meta(absint($translation_id), $text_meta_key, wp_slash(call_user_func($translate, $value, $source_language, $language, 'WooCommerce product text')));
             }
         }
         self::translate_custom_attributes($source_id, $translation_id, $source_language, $language, $translate);
@@ -124,7 +124,7 @@ final class LinguaRank_AI_WooCommerce {
             if (strpos($key, 'attribute_') === 0 || in_array($key, array('_regular_price', '_sale_price', '_price', '_stock', '_stock_status', '_manage_stock', '_backorders', '_virtual', '_downloadable', '_weight', '_length', '_width', '_height', '_tax_class', '_thumbnail_id'), true)) {
                 delete_post_meta(absint($translation_id), $key);
                 foreach ((array) $values as $value) {
-                    add_post_meta(absint($translation_id), $key, maybe_unserialize($value));
+                    add_post_meta(absint($translation_id), $key, wp_slash(maybe_unserialize($value)));
                 }
             }
         }
@@ -181,7 +181,7 @@ final class LinguaRank_AI_WooCommerce {
         }
         delete_post_meta(absint($translation_id), $key);
         foreach ($values as $value) {
-            add_post_meta(absint($translation_id), $key, $value);
+            add_post_meta(absint($translation_id), $key, wp_slash($value));
         }
     }
 }

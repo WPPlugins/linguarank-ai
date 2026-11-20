@@ -326,7 +326,7 @@ final class LinguaRank_AI_Elementor {
             if ($value === '') {
                 delete_post_meta($target_id, $key);
             } else {
-                update_post_meta($target_id, $key, $value);
+                update_post_meta($target_id, $key, wp_slash($value));
             }
         }
     }

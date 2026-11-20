@@ -565,6 +565,11 @@ trait LinguaRank_AI_Content_Adapters_Trait {
 
         $this->assert_translation_writable($translation_post_id);
 
+        $existing_translation = $translation_post_id ? get_post($translation_post_id) : null;
+        if ($existing_translation && $existing_translation->post_status === 'publish' && $existing_translation->post_name !== '') {
+            $seo['url'] = $existing_translation->post_name;
+        }
+
         $post_parent = 0;
         if (!empty($source_post->post_parent)) {
             $parent_translations = $this->polylang_post_translations($source_post->post_parent);
@@ -601,6 +606,7 @@ trait LinguaRank_AI_Content_Adapters_Trait {
         }
 
         $translation_post_id = absint($result);
+        $seo['url'] = (string) get_post_field('post_name', $translation_post_id);
         LinguaRank_AI_Language_Bridge::set_post_language($source_post->ID, $source_language);
         LinguaRank_AI_Language_Bridge::set_post_language($translation_post_id, $language);
 
@@ -626,7 +632,7 @@ trait LinguaRank_AI_Content_Adapters_Trait {
         foreach (array('_thumbnail_id', '_wp_page_template') as $meta_key) {
             $value = get_post_meta($source_post_id, $meta_key, true);
             if ($value !== '') {
-                update_post_meta($translation_post_id, $meta_key, $value);
+                update_post_meta($translation_post_id, $meta_key, wp_slash($value));
             }
         }
 
@@ -642,7 +648,7 @@ trait LinguaRank_AI_Content_Adapters_Trait {
         ) as $meta_key) {
             $value = get_post_meta($source_post_id, $meta_key, true);
             if ($value !== '') {
-                update_post_meta($translation_post_id, $meta_key, $value);
+                update_post_meta($translation_post_id, $meta_key, wp_slash($value));
             }
         }
 

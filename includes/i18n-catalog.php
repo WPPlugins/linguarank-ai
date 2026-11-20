@@ -14,6 +14,79 @@ if (!defined('ABSPATH')) {
 
 function linguarank_ai_i18n_catalog() {
     return array(
+        // 1.2.5: endpoint diagnostics and connection test.
+        __('The previous working address was kept.', 'linguarank-ai'),
+        __('Nothing was saved for this field.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('Added %s to the base URL.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('Saved Chat Completions address: %s.', 'linguarank-ai'),
+        __('The address is empty.', 'linguarank-ai'),
+        __('This is not a complete URL. Example: https://llm.example.com/v1/chat/completions', 'linguarank-ai'),
+        __('Use HTTPS for a server that is not on this machine. Plain HTTP is accepted only for localhost, 127.0.0.1 or ::1, or for the address set in LINGUARANK_AI_TRUSTED_ENDPOINT in wp-config.php.', 'linguarank-ai'),
+        __('Remove the user name and password from the URL. Put the token into the API key field instead.', 'linguarank-ai'),
+        __('The host is in a private or reserved network (for example 10.x, 172.16-31.x, 192.168.x, 100.64-127.x). WordPress blocks such destinations from the web form. Use a public HTTPS reverse proxy, or let the server owner define LINGUARANK_AI_TRUSTED_ENDPOINT in wp-config.php.', 'linguarank-ai'),
+        __('The WordPress HTTP API does not accept IPv6 literal addresses for external servers. Use a host name.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('WordPress allows external requests only to ports 80, 443 and 8080; port %s is blocked. Publish the server on 443 behind a reverse proxy, or let the server owner define LINGUARANK_AI_TRUSTED_ENDPOINT in wp-config.php.', 'linguarank-ai'),
+        __('This server cannot resolve the host name right now. Check the spelling and the server DNS, then save again.', 'linguarank-ai'),
+        __('Strict provider hosts is on, so only the official host of this provider is accepted.', 'linguarank-ai'),
+        __('No Chat Completions address is saved for the custom provider.', 'linguarank-ai'),
+        __('the server returned an empty response.', 'linguarank-ai'),
+        __('the server returned an HTML page instead of JSON (wrong path, login page, or a proxy error).', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('the response is not valid JSON (%s). It may be truncated.', 'linguarank-ai'),
+        __('the response has no "choices"; this does not look like a Chat Completions answer.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('the answer was cut off (finish_reason=length, max_tokens=%d). Increase Max output tokens or lower the batch size.', 'linguarank-ai'),
+        __('the provider stopped the answer with its content filter.', 'linguarank-ai'),
+        __('the response has no message text.', 'linguarank-ai'),
+        __('the API key was rejected or has no access to this model.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('route or model not found. Check that the path %1$s is the Chat Completions route and that the model "%2$s" exists on this server.', 'linguarank-ai'),
+        __('rate limit or quota reached.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('The server asks to retry after %s.', 'linguarank-ai'),
+        __('the server rejected the request parameters.', 'linguarank-ai'),
+        __('the server reported an internal or gateway error.', 'linguarank-ai'),
+        __('unexpected response.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('Server message: %s', 'linguarank-ai'),
+        __('Request not sent:', 'linguarank-ai'),
+        __('the WordPress HTTP API refused this destination.', 'linguarank-ai'),
+        __('DNS: the host name could not be resolved from this server.', 'linguarank-ai'),
+        __('TCP: the connection was refused or the host is unreachable (wrong port, firewall, or the service is not running).', 'linguarank-ai'),
+        __('Timeout: the server did not answer in time. Increase the timeout or reduce the batch size.', 'linguarank-ai'),
+        __('TLS: the certificate could not be verified or the secure connection failed.', 'linguarank-ai'),
+        __('The server closed the connection without an answer.', 'linguarank-ai'),
+        __('The connection was reset while reading the answer.', 'linguarank-ai'),
+        __('Use the local Ollama address', 'linguarank-ai'),
+        __('Example: http://127.0.0.1:11434/v1/chat/completions (Ollama on this server) or https://llm.example.com/v1/chat/completions', 'linguarank-ai'),
+        __('Setup is not finished: enter the Chat Completions address.', 'linguarank-ai'),
+        __('Local server on this machine', 'linguarank-ai'),
+        __('Public HTTPS server (WordPress HTTP API checks apply)', 'linguarank-ai'),
+        __('Trusted address from wp-config.php', 'linguarank-ai'),
+        __('The saved address is not usable now:', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('Requests go to %s', 'linguarank-ai'),
+        __('Supported: a public HTTPS server (ports 443, 80, 8080); a local server on this machine (localhost, 127.0.0.1, ::1, any port, HTTP allowed); a private network or another port only through a public HTTPS reverse proxy, or when the server owner adds define( \'LINGUARANK_AI_TRUSTED_ENDPOINT\', \'http://10.0.0.5:8000/v1/chat/completions\' ); to wp-config.php. A base URL ending in /v1 gets /chat/completions added once.', 'linguarank-ai'),
+        __('Not saved:', 'linguarank-ai'),
+        __('Which addresses are accepted?', 'linguarank-ai'),
+        __('Remove saved key', 'linguarank-ai'),
+        __('Remove the saved API key when settings are saved?', 'linguarank-ai'),
+        __('Test connection', 'linguarank-ai'),
+        __('Sends one short neutral test request with the saved settings of this provider only (no fallback). It may use quota.', 'linguarank-ai'),
+        __('Testing the connection...', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('%1$s answered with model %2$s in %3$d ms. The answer follows the translation format.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('%1$s: test failed after %2$d ms. %3$s', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('The server answered, but not in the format needed for translation: %s', 'linguarank-ai'),
+        __('Save the settings first, then run the test.', 'linguarank-ai'),
+        __('This provider is not configured.', 'linguarank-ai'),
+        /* translators: Placeholder values are supplied by LinguaRank AI at runtime. */
+        __('Address: %s', 'linguarank-ai'),
         __('LinguaRank AI', 'linguarank-ai'),
         __('LinguaRank AI: activate Polylang so translations can be created as separate language posts in the admin.', 'linguarank-ai'),
         __('LinguaRank AI: generation is complete. Check language statuses in the "Irbis page translation" box.', 'linguarank-ai'),

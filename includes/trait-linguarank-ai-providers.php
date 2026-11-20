@@ -189,7 +189,7 @@ trait LinguaRank_AI_Providers_Trait {
             'deepseek_model' => $this->option('deepseek_model', self::defaults()['deepseek_model']),
             'openrouter_model' => $this->option('openrouter_model', self::defaults()['openrouter_model']),
             'custom_provider_model' => $this->option('custom_provider_model', self::defaults()['custom_provider_model']),
-            'custom_provider_endpoint' => $this->option('custom_provider_endpoint', self::defaults()['custom_provider_endpoint']),
+            'custom_provider_endpoint' => $this->option('custom_provider_endpoint', ''),
             'mode' => $this->option('translation_mode', 'full'),
             'preset' => $this->option('glossary_preset', 'crypto_tax'),
         ), JSON_UNESCAPED_UNICODE));
@@ -207,7 +207,10 @@ trait LinguaRank_AI_Providers_Trait {
         $fallback_enabled = $this->option('provider_fallback', '1') === '1';
 
         if ($mode === 'auto') {
-            return array_values(array_unique((array) apply_filters('linguarank_ai_provider_chain', $available)));
+            // With fallback off, Auto uses only the first configured provider.
+            $chain = $fallback_enabled ? $available : array_slice($available, 0, 1);
+
+            return array_values(array_unique((array) apply_filters('linguarank_ai_provider_chain', $chain)));
         }
 
         if (!$this->provider_has_key($mode)) {
@@ -237,6 +240,7 @@ trait LinguaRank_AI_Providers_Trait {
 
         if ($provider === 'custom') {
             return $this->option('custom_provider_enabled', '0') === '1'
+                && trim((string) $this->option('custom_provider_endpoint', '')) !== ''
                 && $this->is_allowed_api_endpoint($this->option('custom_provider_endpoint', ''), 'custom');
         }
 
@@ -285,10 +289,11 @@ trait LinguaRank_AI_Providers_Trait {
                 $this->record_log('success', $this->t('provider_answered', array($this->provider_label($provider))));
                 return $text;
             } catch (Exception $exception) {
-                $this->record_api_diagnostic($provider, false, $exception->getMessage(), isset($started) ? microtime(true) - $started : 0, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input));
-                do_action('linguarank_ai_provider_request_completed', $provider, false, isset($started) ? microtime(true) - $started : 0, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input), $exception->getMessage());
-                $errors[] = $this->provider_label($provider) . ': ' . $exception->getMessage();
-                $this->record_log('error', $this->t('provider_skipped', array($this->provider_label($provider), $exception->getMessage())));
+                $failure = $this->redact_secrets($exception->getMessage());
+                $this->record_api_diagnostic($provider, false, $failure, isset($started) ? microtime(true) - $started : 0, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input));
+                do_action('linguarank_ai_provider_request_completed', $provider, false, isset($started) ? microtime(true) - $started : 0, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input), $failure);
+                $errors[] = $this->provider_label($provider) . ': ' . $failure;
+                $this->record_log('error', $this->t('provider_skipped', array($this->provider_label($provider), $failure)));
                 if ($this->should_cooldown_provider($exception->getMessage())) {
                     $this->provider_failures[$provider] = $exception->getMessage();
                 }
@@ -302,7 +307,12 @@ trait LinguaRank_AI_Providers_Trait {
         throw new RuntimeException(esc_html($this->t('all_providers_unavailable', array(implode(' | ', $errors)))));
     }
 
-    private function ai_json($instructions, $input, $schema, $schema_name) {
+    /**
+     * @param callable|null $validator Receives the decoded JSON and returns '' when the answer matches the
+     *                                 request contract, otherwise a reason. A contract failure counts as a
+     *                                 provider failure, so the next provider is tried when fallback is on.
+     */
+    private function ai_json($instructions, $input, $schema, $schema_name, $validator = null) {
         $errors = array();
 
         foreach ($this->provider_chain() as $provider) {
@@ -314,13 +324,20 @@ trait LinguaRank_AI_Providers_Trait {
             try {
                 $started = microtime(true);
                 $json = $this->provider_json($provider, $instructions, $input, $schema, $schema_name);
+                if (is_callable($validator)) {
+                    $contract_error = (string) call_user_func($validator, $json);
+                    if ($contract_error !== '') {
+                        throw new RuntimeException('JSON contract not met: ' . esc_html($contract_error));
+                    }
+                }
                 $this->record_api_diagnostic($provider, true, 'JSON OK', microtime(true) - $started, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input . "\n" . wp_json_encode($json, JSON_UNESCAPED_UNICODE)));
                 $this->record_log('success', $this->t('provider_returned_json', array($this->provider_label($provider))));
                 return $json;
             } catch (Exception $exception) {
-                $this->record_api_diagnostic($provider, false, $exception->getMessage(), isset($started) ? microtime(true) - $started : 0, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input));
-                $errors[] = $this->provider_label($provider) . ': ' . $exception->getMessage();
-                $this->record_log('error', $this->t('provider_json_fallback', array($this->provider_label($provider), $exception->getMessage())));
+                $failure = $this->redact_secrets($exception->getMessage());
+                $this->record_api_diagnostic($provider, false, $failure, isset($started) ? microtime(true) - $started : 0, LinguaRank_AI_Modules::estimate_tokens($instructions . "\n" . $input));
+                $errors[] = $this->provider_label($provider) . ': ' . $failure;
+                $this->record_log('error', $this->t('provider_json_fallback', array($this->provider_label($provider), $failure)));
                 if ($this->should_cooldown_provider($exception->getMessage())) {
                     $this->provider_failures[$provider] = $exception->getMessage();
                 }
@@ -384,14 +401,53 @@ trait LinguaRank_AI_Providers_Trait {
         }
 
         $json_instructions = $instructions . "\nReturn valid minified JSON only. It must match this JSON Schema exactly:\n" . wp_json_encode($schema, JSON_UNESCAPED_UNICODE);
-        $raw = $this->strip_code_fences($this->provider_text($provider, $json_instructions, $input));
-        $json = json_decode($raw, true);
+        $raw = $this->provider_text($provider, $json_instructions, $input);
+        $json = $this->decode_model_json($raw);
 
         if (!is_array($json)) {
-            throw new RuntimeException(esc_html($this->provider_label($provider)) . ' returned invalid JSON.');
+            throw new RuntimeException(esc_html($this->provider_label($provider)) . ' returned text that is not valid JSON (' . esc_html($this->describe_json_problem($raw)) . ').');
         }
 
         return $json;
+    }
+
+    /**
+     * Decode a JSON object from a model answer that may be wrapped in Markdown fences or short prose.
+     */
+    private function decode_model_json($raw) {
+        $raw = trim((string) $raw);
+        $candidates = array($raw, $this->strip_code_fences($raw));
+        if (preg_match('/```(?:json)?\s*(\{[\s\S]*\})\s*```/i', $raw, $match)) {
+            $candidates[] = $match[1];
+        }
+        $start = strpos($raw, '{');
+        $end = strrpos($raw, '}');
+        if ($start !== false && $end !== false && $end > $start) {
+            $candidates[] = substr($raw, $start, $end - $start + 1);
+        }
+        foreach ($candidates as $candidate) {
+            $json = json_decode($candidate, true);
+            if (is_array($json)) {
+                return $json;
+            }
+        }
+
+        return null;
+    }
+
+    private function describe_json_problem($raw) {
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            return 'empty answer';
+        }
+        if (preg_match('/^\s*</', $raw)) {
+            return 'answer looks like HTML or XML';
+        }
+        if (strpos($raw, '{') !== false && substr_count($raw, '{') > substr_count($raw, '}')) {
+            return 'answer looks truncated';
+        }
+
+        return 'JSON error: ' . json_last_error_msg();
     }
 
     private function gemini_model_candidates() {
@@ -494,40 +550,11 @@ trait LinguaRank_AI_Providers_Trait {
     }
 
     private function wordpress_ai_connector_configured() {
-        if (!function_exists('wp_ai_client_prompt')) {
-            return false;
-        }
-
-        $active_plugins = (array) get_option('active_plugins', array());
-        if (is_multisite()) {
-            $active_plugins = array_merge($active_plugins, array_keys((array) get_site_option('active_sitewide_plugins', array())));
-        }
-        foreach ($active_plugins as $plugin_file) {
-            $directory = dirname((string) $plugin_file);
-            if (strpos($directory, 'ai-provider-for-') !== 0) {
-                continue;
-            }
-
-            $provider = sanitize_key(substr($directory, strlen('ai-provider-for-')));
-            if ($provider === '') {
-                continue;
-            }
-            $provider_key = str_replace('-', '_', $provider);
-            $constant_name = strtoupper($provider_key) . '_API_KEY';
-            $environment_value = getenv($constant_name);
-            if ((defined($constant_name) && trim((string) constant($constant_name)) !== '') || ($environment_value !== false && trim((string) $environment_value) !== '')) {
-                return true;
-            }
-            if (trim((string) get_option('connectors_ai_' . $provider_key . '_api_key', '')) !== '') {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->wordpress_ai_text_supported();
     }
 
     private function wordpress_ai_text_supported() {
-        if (!function_exists('wp_ai_client_prompt')) {
+        if (!function_exists('wp_ai_client_prompt') || (function_exists('wp_supports_ai') && !wp_supports_ai())) {
             return false;
         }
 
@@ -575,14 +602,17 @@ trait LinguaRank_AI_Providers_Trait {
     }
 
     private function wordpress_ai_text($instructions, $input) {
-        if (!function_exists('wp_ai_client_prompt')) {
+        if (!function_exists('wp_ai_client_prompt') || (function_exists('wp_supports_ai') && !wp_supports_ai())) {
             throw new RuntimeException('WordPress AI Client is unavailable. Use WordPress 7.0+ with a configured AI connector, or choose a direct fallback provider.');
         }
 
         $prompt = trim((string) $instructions) . "\n\n" . trim((string) $input);
         $preferences = $this->wordpress_ai_model_preferences();
         $preference_sets = array(array(), $preferences);
-        if (count($preferences) > 1) {
+        if ($this->option('provider_fallback', '1') !== '1') {
+            // No fallback: let WordPress pick its configured connector once, without trying others.
+            $preference_sets = array(array());
+        } elseif (count($preferences) > 1) {
             // A connector can be installed but temporarily fail at generation time
             // (for example, quota exhaustion). Retry once without the first model
             // preference so WordPress can select the next configured connector.
@@ -732,24 +762,10 @@ trait LinguaRank_AI_Providers_Trait {
             'max_tokens' => absint($this->option('max_output_tokens', 12000)),
         );
 
-        $response = $this->raw_json_post($this->option('deepseek_endpoint', self::defaults()['deepseek_endpoint']), array(
+        return $this->chat_completions_request('deepseek', $this->option('deepseek_endpoint', self::defaults()['deepseek_endpoint']), array(
             'Authorization' => 'Bearer ' . $api_key,
             'Content-Type' => 'application/json',
         ), $body);
-
-        $code = absint($response['code'] ?? 0);
-        $data = json_decode((string) ($response['body'] ?? ''), true);
-        if ($code < 200 || $code >= 300) {
-            $message = is_array($data) ? (string) ($data['error']['message'] ?? ('DeepSeek API HTTP ' . $code)) : ('DeepSeek API HTTP ' . $code);
-            throw new RuntimeException(esc_html((string) $message));
-        }
-
-        $text = $data['choices'][0]['message']['content'] ?? '';
-        if (!is_string($text) || trim($text) === '') {
-            throw new RuntimeException('DeepSeek API response did not contain message content.');
-        }
-
-        return $text;
     }
 
     private function openrouter_text($instructions, $input) {
@@ -777,23 +793,14 @@ trait LinguaRank_AI_Providers_Trait {
             'X-Title' => get_bloginfo('name') . ' - LinguaRank AI',
         );
 
-        $response = $this->raw_json_post($this->option('openrouter_endpoint', self::defaults()['openrouter_endpoint']), $headers, $body);
-        $code = absint($response['code'] ?? 0);
-        $data = json_decode((string) ($response['body'] ?? ''), true);
-        if ($code < 200 || $code >= 300) {
-            $message = is_array($data) ? (string) ($data['error']['message'] ?? ('OpenRouter API HTTP ' . $code)) : ('OpenRouter API HTTP ' . $code);
-            throw new RuntimeException(esc_html((string) $message));
-        }
-
-        $text = $data['choices'][0]['message']['content'] ?? '';
-        if (!is_string($text) || trim($text) === '') {
-            throw new RuntimeException('OpenRouter API response did not contain message content.');
-        }
-
-        return $text;
+        return $this->chat_completions_request('openrouter', $this->option('openrouter_endpoint', self::defaults()['openrouter_endpoint']), $headers, $body);
     }
 
     private function custom_provider_text($instructions, $input) {
+        $endpoint = (string) $this->option('custom_provider_endpoint', '');
+        if (trim($endpoint) === '') {
+            throw new RuntimeException(esc_html($this->t('custom_endpoint_missing')));
+        }
         $body = array(
             'model' => $this->option('custom_provider_model', self::defaults()['custom_provider_model']),
             'messages' => array(
@@ -806,27 +813,209 @@ trait LinguaRank_AI_Providers_Trait {
         );
         $headers = array('Content-Type' => 'application/json');
         $api_key = trim((string) $this->option('custom_provider_api_key', ''));
+        $host = (string) wp_parse_url($endpoint, PHP_URL_HOST);
+        if (LinguaRank_AI_Security::is_loopback_host($host)
+            && wp_parse_url($endpoint, PHP_URL_PORT) === 11434
+            && preg_match('/^qwen3(?:\.5)?(?::|$)/i', (string) $body['model'])) {
+            $body['reasoning_effort'] = 'none';
+        }
         if ($api_key !== '') {
             $headers['Authorization'] = 'Bearer ' . $api_key;
         }
-        $response = $this->raw_json_post(
-            $this->option('custom_provider_endpoint', self::defaults()['custom_provider_endpoint']),
-            $headers,
-            $body,
-            'custom'
-        );
-        $code = absint($response['code'] ?? 0);
-        $data = json_decode((string) ($response['body'] ?? ''), true);
-        if ($code < 200 || $code >= 300) {
-            $message = is_array($data) ? (string) ($data['error']['message'] ?? ('OpenAI-compatible endpoint HTTP ' . $code)) : ('OpenAI-compatible endpoint HTTP ' . $code);
-            throw new RuntimeException(esc_html($message));
-        }
-        $text = $data['choices'][0]['message']['content'] ?? '';
-        if (!is_string($text) || trim($text) === '') {
-            throw new RuntimeException('OpenAI-compatible endpoint did not return message content.');
+        return $this->chat_completions_request('custom', $endpoint, $headers, $body);
+    }
+
+    /**
+     * Send a Chat Completions request and return the message text, with one retry for a rejected optional
+     * parameter and one short retry for a temporary failure (429/5xx/timeout, honouring Retry-After).
+     */
+    private function chat_completions_request($provider, $endpoint, $headers, $body) {
+        $label = $this->provider_label($provider);
+        $dropped = array();
+        $temporary_retry_used = false;
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            try {
+                $response = $this->raw_json_post($endpoint, $headers, $body, $provider);
+            } catch (RuntimeException $exception) {
+                if (!$temporary_retry_used && preg_match('/\btimed? ?out\b|timeout/i', $exception->getMessage())) {
+                    $temporary_retry_used = true;
+                    $this->record_log('info', $label . ': timeout, retrying once.');
+                    continue;
+                }
+                throw $exception;
+            }
+
+            $code = absint($response['code'] ?? 0);
+            if ($code >= 200 && $code < 300) {
+                return $this->chat_completions_text($label, $response, $body);
+            }
+
+            $server_message = $this->provider_error_message($response);
+            // Some OpenAI-compatible servers reject optional sampling parameters: retry without them once.
+            if (in_array($code, array(400, 422), true)) {
+                foreach (array('temperature', 'max_tokens', 'thinking', 'reasoning_effort') as $parameter) {
+                    if (isset($body[$parameter]) && !in_array($parameter, $dropped, true) && stripos($server_message, $parameter) !== false) {
+                        unset($body[$parameter]);
+                        $dropped[] = $parameter;
+                        $this->record_log('info', $label . ': endpoint rejected "' . $parameter . '", retrying without it.');
+                        continue 2;
+                    }
+                }
+            }
+            if (!$temporary_retry_used && ($code === 429 || $code >= 500)) {
+                $wait = $this->retry_after_seconds($response);
+                if ($wait !== null && $wait <= 5) {
+                    $temporary_retry_used = true;
+                    $this->record_log('info', sprintf('%s: HTTP %d, retrying once after %d s.', $label, $code, $wait));
+                    if ($wait > 0) {
+                        sleep($wait);
+                    }
+                    continue;
+                }
+            }
+
+            throw new RuntimeException(esc_html($this->describe_http_failure($label, $code, $server_message, $response, $endpoint, (string) ($body['model'] ?? ''))));
         }
 
-        return $text;
+        throw new RuntimeException(esc_html($label . ': request failed after retries.'));
+    }
+
+    /**
+     * Extract the assistant text from a Chat Completions response and explain malformed answers.
+     */
+    private function chat_completions_text($label, $response, $body = array()) {
+        $raw = (string) ($response['body'] ?? '');
+        $type = strtolower((string) ($response['content_type'] ?? ''));
+        if (trim($raw) === '') {
+            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_empty_body')));
+        }
+        if (strpos($type, 'html') !== false || preg_match('/^\s*<(?:!doctype|html|head|body)\b/i', $raw)) {
+            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_html_body')));
+        }
+        $data = json_decode($raw, true);
+        if (!is_array($data)) {
+            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_bad_json', array(json_last_error_msg()))));
+        }
+        $choice = $data['choices'][0] ?? null;
+        if (!is_array($choice)) {
+            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_no_choices')));
+        }
+        $content = $choice['message']['content'] ?? ($choice['text'] ?? '');
+        if (is_array($content)) {
+            $parts = array();
+            foreach ($content as $part) {
+                if (is_array($part) && isset($part['text']) && is_string($part['text'])) {
+                    $parts[] = $part['text'];
+                } elseif (is_string($part)) {
+                    $parts[] = $part;
+                }
+            }
+            $content = implode('', $parts);
+        }
+        $finish = (string) ($choice['finish_reason'] ?? '');
+        if ($finish === 'length') {
+            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_truncated', array(absint($body['max_tokens'] ?? 0)))));
+        }
+        if ($finish === 'content_filter') {
+            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_content_filter')));
+        }
+        if (!is_string($content) || trim($content) === '') {
+            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_no_text')));
+        }
+
+        return $content;
+    }
+
+    private function provider_error_message($response) {
+        $data = json_decode((string) ($response['body'] ?? ''), true);
+        if (is_array($data)) {
+            $message = $data['error']['message'] ?? ($data['error'] ?? ($data['message'] ?? ($data['detail'] ?? '')));
+            if (is_array($message)) {
+                $message = wp_json_encode($message);
+            }
+
+            return $this->redact_secrets($this->safe_substr(trim((string) $message), 0, 240));
+        }
+
+        return $this->redact_secrets($this->safe_substr(trim(wp_strip_all_tags((string) ($response['body'] ?? ''))), 0, 160));
+    }
+
+    private function retry_after_seconds($response) {
+        $header = trim((string) ($response['retry_after'] ?? ''));
+        if ($header === '') {
+            return 2;
+        }
+        if (ctype_digit($header)) {
+            return (int) $header;
+        }
+        $time = strtotime($header);
+
+        return $time ? max(0, $time - time()) : null;
+    }
+
+    private function describe_http_failure($label, $code, $server_message, $response, $endpoint, $model) {
+        $path = (string) wp_parse_url((string) $endpoint, PHP_URL_PATH);
+        if ($code === 401 || $code === 403) {
+            $reason = $this->t('http_auth');
+        } elseif ($code === 404) {
+            $reason = $this->t('http_not_found', array($path !== '' ? $path : '/', $model));
+        } elseif ($code === 429) {
+            $wait = trim((string) ($response['retry_after'] ?? ''));
+            $reason = $this->t('http_rate_limit') . ($wait !== '' ? ' ' . $this->t('http_retry_after', array($wait)) : '');
+        } elseif ($code === 400 || $code === 422) {
+            $reason = $this->t('http_bad_request');
+        } elseif ($code >= 500) {
+            $reason = $this->t('http_server_error');
+        } else {
+            $reason = $this->t('http_unexpected');
+        }
+        $type = strtolower((string) ($response['content_type'] ?? ''));
+        if (strpos($type, 'html') !== false) {
+            $reason .= ' ' . $this->t('provider_html_body');
+        }
+
+        return sprintf('%s: HTTP %d - %s%s', $label, $code, $reason, $server_message !== '' ? ' ' . $this->t('server_said', array($server_message)) : '');
+    }
+
+    /**
+     * Mask configured API keys and common secret patterns in a message before it is logged or shown.
+     */
+    private function redact_secrets($text) {
+        $secrets = array();
+        foreach (array_keys($this->api_key_constants()) as $key) {
+            $secrets[] = (string) $this->option($key, '');
+        }
+
+        return LinguaRank_AI_Security::redact($text, $secrets);
+    }
+
+    /**
+     * Explain a transport error (WP_Error from the HTTP API) in terms of DNS, TCP, TLS, timeout or URL safety.
+     */
+    private function describe_transport_error($message, $url, $provider) {
+        $message = (string) $message;
+        if (stripos($message, 'A valid URL was not provided') !== false) {
+            $check = LinguaRank_AI_Security::endpoint_check($url, $provider, (string) $this->option('strict_provider_hosts', '1'), true);
+            $reason = $check[0] !== '' ? $this->endpoint_problem_text($check[0], $url) : $this->t('transport_blocked');
+
+            return $this->t('transport_blocked_prefix') . ' ' . $reason;
+        }
+        $map = array(
+            '/cURL error 6\b|Could not resolve host|getaddrinfo/i' => 'transport_dns',
+            '/cURL error 7\b|Connection refused|Failed to connect/i' => 'transport_tcp',
+            '/cURL error 28\b|timed out|timeout/i' => 'transport_timeout',
+            '/cURL error (35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)\b|SSL|certificate|TLS/i' => 'transport_tls',
+            '/cURL error 52\b|Empty reply/i' => 'transport_empty',
+            '/cURL error (55|56)\b|Recv failure|Connection reset/i' => 'transport_reset',
+        );
+        foreach ($map as $pattern => $key) {
+            if (preg_match($pattern, $message)) {
+                return $this->t($key) . ' (' . $this->redact_secrets($this->safe_substr($message, 0, 160)) . ')';
+            }
+        }
+
+        return $this->redact_secrets($this->safe_substr($message, 0, 240));
     }
 
     private function openai_json($instructions, $input, $schema, $schema_name) {
@@ -956,8 +1145,9 @@ trait LinguaRank_AI_Providers_Trait {
     private function raw_json_post($url, $headers, $body, $provider = '') {
         $provider = sanitize_key((string) $provider);
         $url = esc_url_raw(trim((string) $url), $provider === 'custom' ? array('http', 'https') : array('https'));
-        if (!$this->is_allowed_api_endpoint($url, $provider)) {
-            throw new RuntimeException('Unsafe API endpoint blocked. Use a public HTTPS API URL.');
+        $check = LinguaRank_AI_Security::endpoint_check($url, $provider, (string) $this->option('strict_provider_hosts', '1'), false);
+        if ($url === '' || $check[0] !== '') {
+            throw new RuntimeException(esc_html($this->provider_label($provider ?: 'openai') . ': ' . $this->t('transport_blocked_prefix') . ' ' . $this->endpoint_problem_text($check[0], $url)));
         }
 
         $headers = $this->clean_http_headers($headers);
@@ -966,23 +1156,28 @@ trait LinguaRank_AI_Providers_Trait {
             throw new RuntimeException('Could not encode API request body.');
         }
 
+        // Loopback and the wp-config trusted endpoint are exempt from the public-network rules for this one
+        // request only; public endpoints keep the WordPress HTTP API checks (DNS, private ranges, ports).
+        $mode = $check[1];
         $response = wp_remote_post($url, array(
             'headers' => $headers,
             'timeout' => absint($this->option('timeout', 120)),
             'body' => $json,
             'redirection' => $provider === 'custom' ? 0 : 2,
             'sslverify' => true,
-            'reject_unsafe_urls' => $provider !== 'custom' || !in_array(strtolower((string) wp_parse_url($url, PHP_URL_HOST)), array('localhost', '127.0.0.1', '::1'), true),
+            'reject_unsafe_urls' => $mode === 'public',
         ));
 
         if (!is_wp_error($response)) {
             return array(
                 'code' => wp_remote_retrieve_response_code($response),
                 'body' => wp_remote_retrieve_body($response),
+                'content_type' => (string) wp_remote_retrieve_header($response, 'content-type'),
+                'retry_after' => (string) wp_remote_retrieve_header($response, 'retry-after'),
             );
         }
 
-        throw new RuntimeException(esc_html($response->get_error_message()));
+        throw new RuntimeException(esc_html($this->provider_label($provider ?: 'openai') . ': ' . $this->describe_transport_error($response->get_error_message(), $url, $provider)));
     }
 
 }

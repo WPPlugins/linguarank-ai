@@ -1,5 +1,20 @@
 LinguaRank AI changelog
 
+= 1.2.5 =
+* Check the WordPress AI Client text capability and respect the site's AI setting.
+* Prefer locale-specific glossary rules over general rules for the same term.
+* Preserve published translation URLs when regenerating content.
+* Skip reasoning for supported Qwen models on local Ollama.
+* Keep material pagination stable when records have the same modification time.
+* Fixed silent replacement of a rejected custom endpoint with the Ollama address; the previous address is kept and the reason is shown next to the field.
+* Fixed DNS lookups while reading settings and IPv6 loopback refusal when sending.
+* Fixed Settings saves that erased glossary rules and reset preset, temperature and models; validation messages are displayed.
+* Fixed Gutenberg failures with line breaks, entities and quote citations by translating text segments instead of HTML.
+* Fixed lost escaping of HTML inside block attributes in saved translations.
+* Fixed cancelled jobs being recreated by a late worker; fixed fallback being used when it is disabled.
+* Added detailed provider error messages, one bounded retry, per-provider connection test, explicit key removal and LINGUARANK_AI_TRUSTED_ENDPOINT.
+* Improved request count and size, responsive materials table, flags and tooltips.
+
 = 1.2.4 =
 * Added translation-context fingerprints for extension-safe translation memory matching.
 * Removed the first-run welcome screen and automatic activation redirect.

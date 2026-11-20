@@ -2,9 +2,9 @@
 Contributors: irbiscss
 Tags: translation, multilingual, polylang, ai, seo
 Requires at least: 7.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,7 +91,11 @@ Requests can be sent through the provider selected in WordPress AI Client, or di
 * DeepSeek: https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html and https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html
 * OpenRouter: https://openrouter.ai/terms and https://openrouter.ai/privacy
 
-An administrator may enter a custom OpenAI-compatible Chat Completions endpoint. Public endpoints must use HTTPS. Plain HTTP is accepted only for loopback addresses on the WordPress server (`localhost`, `127.0.0.1`, or `::1`). The custom service receives the same selected text and translation instructions described above. Its operator's terms and privacy policy apply. A local Ollama address refers to the server that runs WordPress, not automatically to the administrator's personal computer.
+An administrator may enter a custom OpenAI-compatible Chat Completions endpoint. Public endpoints must use HTTPS and pass the WordPress HTTP API safety checks (public address, ports 80, 443 or 8080). Plain HTTP and any port are accepted only for loopback addresses on the WordPress server (`localhost`, `127.0.0.1`, or `::1`). A private-network gateway can be used only when the server owner sets its exact address in `wp-config.php` with `define( 'LINGUARANK_AI_TRUSTED_ENDPOINT', 'http://10.0.0.5:8000/v1/chat/completions' );`, or through a public HTTPS reverse proxy. The custom service receives the same selected text and translation instructions described above. Its operator's terms and privacy policy apply. A local Ollama address refers to the server that runs WordPress, not automatically to the administrator's personal computer.
+
+Content is sent as readable text segments: inline formatting, line breaks, code, URLs and placeholders are replaced by short markers, and HTML tags, attributes, block comments and layout data stay on your site. Image alt and title texts are sent as separate segments.
+
+The "Test connection" button sends one short neutral English sentence to the selected provider only. It does not include site content, but it may use provider quota.
 
 No translation request is sent until an administrator configures a provider and starts a translation or enables automatic translation. LinguaRank AI does not load remote JavaScript, CSS, tracking pixels, advertisements, license checks, or plugin updates from these providers.
 
@@ -119,7 +123,11 @@ No. Polylang provides the languages, translation relationships, localized URLs, 
 
 = Can it translate a long Gutenberg landing page? =
 
-Yes. Long pages are processed in smaller batches during one translation job. Gutenberg comments, block names, nesting, classes, IDs, links, and layout data are preserved and checked before saving.
+Yes. Long pages are processed in smaller batches during one translation job. Only readable text segments are sent to the provider; Gutenberg comments, block names, nesting, classes, IDs, links, line breaks, and layout data are rebuilt from the source and checked before saving. If a segment comes back damaged after one retry, the language is not saved and the error names the block and the problem; Retry then sends only the rejected segments.
+
+= Why does my OpenAI-compatible server address not save? =
+
+The field shows the reason next to it. Common cases: plain HTTP to a server that is not on this machine, a port other than 80/443/8080, a private-network address, or a host name that this server cannot resolve. The previous working address is kept. See "Which addresses are accepted?" under the field.
 
 = Can I use it on a site with hundreds of existing posts? =
 
@@ -170,6 +178,29 @@ LinguaRank AI does not collect analytics, create an external LinguaRank account,
 The Manrope font is bundled locally for the LinguaRank AI admin interface. Copyright 2018 The Manrope Project Authors. Manrope is licensed under the SIL Open Font License 1.1; the full license is included at `assets/fonts/OFL.txt`. No font is loaded from a remote service.
 
 == Changelog ==
+
+= 1.2.5 =
+* WordPress AI Client readiness now uses the text-generation capability check and respects the site's AI setting.
+* Locale-specific glossary rules take priority over general rules for the same term.
+* Regenerating a published translation preserves its existing URL slug.
+* Skip reasoning for supported Qwen translation models on a local Ollama endpoint.
+* Keep material pagination stable when records have the same modification time.
+* Fixed: a custom OpenAI-compatible endpoint that failed validation was silently replaced by the local Ollama address. Invalid input now keeps the previous address, shows the reason next to the field and keeps the typed address for correction. The default custom endpoint is empty; the Ollama address is an example and a one-click action.
+* Fixed: reading settings resolved provider host names through DNS, so a temporary DNS failure could switch requests to the default address.
+* Fixed: saving the Settings tab erased the custom glossary rules and reset the glossary preset, temperature and OpenAI/Gemini model. Fields that are not part of the submitted form now keep their saved values; unchecking options and deleting all glossary rows still work.
+* Fixed: settings validation messages were never displayed on the plugin page.
+* Fixed: IPv6 loopback (`http://[::1]:…`) was accepted when saving but refused when sending.
+* Fixed: Gutenberg translations failed when a model changed line breaks, entities or the unbalanced HTML around a quote citation. Only readable text segments are sent now; markup is rebuilt locally, a rejected segment is retried once on its own, and errors name the block, segment and reason.
+* Fixed: HTML and quotes inside block attributes (for example ACF block fields) lost their escaping in the saved translation.
+* Fixed: a worker that finished after its job was cancelled could recreate the job and save the translation.
+* Fixed: with fallback disabled, Auto mode and WordPress AI Client still tried other providers.
+* Added: clear provider errors for DNS, connection, TLS, timeout, blocked destinations, authentication, missing route or model, rate limits with Retry-After, server errors, rejected parameters, HTML or truncated answers and cut-off output; one bounded retry for temporary failures.
+* Added: "Test connection" for each provider, using only that provider's saved settings.
+* Added: an explicit option to remove a saved API key.
+* Added: `LINGUARANK_AI_TRUSTED_ENDPOINT` for an exact private gateway address set by the server owner.
+* Improved: fewer and smaller requests for the same page (measured with a mock provider on a 33-block test page: 9 instead of 16 requests, 36% fewer request bytes).
+* Improved: responsive materials table, provider checks row, Polylang flags for every configured language, tooltips that stay on screen.
+
 
 = 1.2.4 =
 * Added translation-context fingerprints so extension memory providers can reject matches created with a different glossary or provider profile.

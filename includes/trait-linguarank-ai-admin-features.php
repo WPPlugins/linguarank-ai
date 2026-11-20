@@ -75,16 +75,64 @@ trait LinguaRank_AI_Admin_Features_Trait {
     }
 
     private function render_custom_provider_settings() {
+        $key = self::OPTION_KEY;
+        $user_id = function_exists('get_current_user_id') ? get_current_user_id() : 0;
+        $rejected = $user_id ? get_transient(self::REJECTED_ENDPOINT_TRANSIENT . $user_id) : false;
+        $rejected = is_array($rejected) && !empty($rejected['input']) ? $rejected : array();
+        $saved = (string) $this->option('custom_provider_endpoint', '');
+        $value = $rejected ? (string) $rejected['input'] : $saved;
+        $enabled = $this->option('custom_provider_enabled', '0') === '1';
+        $check = $saved !== '' ? LinguaRank_AI_Security::endpoint_check($saved, 'custom', '0', false) : array('empty', '');
+        if ($saved === '') {
+            $status_class = $enabled ? 'is-warn' : 'is-muted';
+            $status = $this->t('custom_status_incomplete');
+        } elseif ($check[0] !== '') {
+            $status_class = 'is-error';
+            $status = $this->t('custom_status_invalid') . ' ' . $this->endpoint_problem_text($check[0], $saved);
+        } else {
+            $status_class = $enabled ? 'is-ok' : 'is-muted';
+            $status = $this->t('custom_status_mode_' . $check[1]) . ' · ' . $this->t('custom_status_will_send', array(LinguaRank_AI_Security::strip_url_credentials($saved)));
+        }
         ob_start();
         ?>
         <div class="linguarank-ai-custom-provider linguarank-ai-wide-field">
             <div class="linguarank-ai-section-heading"><h3><?php echo esc_html($this->t('custom_provider')); ?></h3><p><?php echo esc_html($this->t('custom_provider_note')); ?></p></div>
-            <label class="linguarank-ai-toggle"><input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[custom_provider_enabled]" value="1" <?php checked($this->option('custom_provider_enabled', '0'), '1'); ?>><span><?php echo esc_html($this->t('custom_provider_enable')); ?></span></label>
+            <label class="linguarank-ai-toggle"><input type="checkbox" name="<?php echo esc_attr($key); ?>[custom_provider_enabled]" value="1" <?php checked($enabled); ?>><span><?php echo esc_html($this->t('custom_provider_enable')); ?></span></label>
             <div class="linguarank-ai-form-grid">
-                <label><span><?php echo esc_html($this->t('custom_provider_endpoint')); ?></span><input type="url" name="<?php echo esc_attr(self::OPTION_KEY); ?>[custom_provider_endpoint]" value="<?php echo esc_attr($this->option('custom_provider_endpoint', self::defaults()['custom_provider_endpoint'])); ?>" spellcheck="false"></label>
-                <label><span><?php echo esc_html($this->t('custom_provider_model')); ?></span><input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[custom_provider_model]" value="<?php echo esc_attr($this->option('custom_provider_model', self::defaults()['custom_provider_model'])); ?>" spellcheck="false"></label>
-                <label><span><?php echo esc_html($this->t('custom_provider_key')); ?></span><input type="password" name="<?php echo esc_attr(self::OPTION_KEY); ?>[custom_provider_api_key]" value="" placeholder="<?php echo esc_attr($this->option('custom_provider_api_key') ? $this->t('key_saved') : $this->t('optional')); ?>" autocomplete="new-password"></label>
+                <label class="linguarank-ai-wide-field linguarank-ai-endpoint-field"><span><?php echo esc_html($this->t('custom_provider_endpoint')); ?></span>
+                    <span class="linguarank-ai-input-with-action">
+                        <input type="url" id="linguarank-ai-custom-endpoint" name="<?php echo esc_attr($key); ?>[custom_provider_endpoint]" value="<?php echo esc_attr($value); ?>" placeholder="<?php echo esc_attr(self::OLLAMA_EXAMPLE_ENDPOINT); ?>" spellcheck="false" autocomplete="off" aria-describedby="linguarank-ai-custom-endpoint-help<?php echo $rejected ? ' linguarank-ai-custom-endpoint-error' : ''; ?>"<?php echo $rejected ? ' aria-invalid="true"' : ''; ?>>
+                        <button type="button" class="button linguarank-ai-use-endpoint" data-endpoint="<?php echo esc_attr(self::OLLAMA_EXAMPLE_ENDPOINT); ?>" data-target="#linguarank-ai-custom-endpoint"><?php echo esc_html($this->t('use_ollama_address')); ?></button>
+                    </span>
+                </label>
+                <label><span><?php echo esc_html($this->t('custom_provider_model')); ?></span><input type="text" name="<?php echo esc_attr($key); ?>[custom_provider_model]" value="<?php echo esc_attr($this->option('custom_provider_model', self::defaults()['custom_provider_model'])); ?>" spellcheck="false"></label>
+                <label><span><?php echo esc_html($this->t('custom_provider_key')); ?></span><input type="password" name="<?php echo esc_attr($key); ?>[custom_provider_api_key]" value="" placeholder="<?php echo esc_attr($this->option('custom_provider_api_key') ? $this->t('key_saved') : $this->t('optional')); ?>" autocomplete="new-password"></label>
+                <?php if ($this->option('custom_provider_api_key')) : ?>
+                    <label class="linguarank-ai-remove-key"><input type="checkbox" name="<?php echo esc_attr($key); ?>[remove_custom_provider_api_key]" value="1" data-confirm="<?php echo esc_attr($this->t('remove_key_confirm')); ?>"><span><?php echo esc_html($this->t('remove_saved_key')); ?></span></label>
+                <?php endif; ?>
             </div>
+            <?php if ($rejected) : ?>
+                <p class="linguarank-ai-field-error" id="linguarank-ai-custom-endpoint-error" role="alert"><strong><?php echo esc_html($this->t('endpoint_rejected_inline')); ?></strong> <?php echo esc_html((string) $rejected['message']); ?></p>
+            <?php endif; ?>
+            <p class="linguarank-ai-endpoint-status <?php echo esc_attr($status_class); ?>"><?php echo esc_html($status); ?></p>
+            <p class="linguarank-ai-field-note" id="linguarank-ai-custom-endpoint-help"><?php echo esc_html($this->t('endpoint_example')); ?></p>
+            <details class="linguarank-ai-endpoint-modes"><summary><?php echo esc_html($this->t('endpoint_modes_title')); ?></summary><p><?php echo esc_html($this->t('endpoint_modes_help')); ?></p></details>
+            <?php echo wp_kses($this->render_provider_test_button('custom'), $this->allowed_admin_html()); ?>
+        </div>
+        <?php
+        if ($rejected && $user_id) {
+            delete_transient(self::REJECTED_ENDPOINT_TRANSIENT . $user_id);
+        }
+        return trim(ob_get_clean());
+    }
+
+    private function render_provider_test_button($provider, $with_note = true) {
+        ob_start();
+        ?>
+        <div class="linguarank-ai-provider-test">
+            <button type="button" class="button linguarank-ai-test-provider" data-provider="<?php echo esc_attr($provider); ?>"><?php echo esc_html($this->t('test_connection')); ?></button>
+            <?php if ($with_note) : ?><small class="linguarank-ai-field-note"><?php echo esc_html($this->t('test_connection_note')); ?></small><?php endif; ?>
+            <div class="linguarank-ai-provider-test-output" data-linguarank-ai-test-output="<?php echo esc_attr($provider); ?>" aria-live="polite"></div>
         </div>
         <?php
         return trim(ob_get_clean());

@@ -930,4 +930,67 @@
         ajaxSimpleAction('linguarank_ai_translate_polylang_strings', {}, $(this), '[data-linguarank-ai-strings-result]', null);
     });
 
+    // Test exactly one provider with its saved settings.
+    $(document).on('click', '.linguarank-ai-test-provider', function (event) {
+        event.preventDefault();
+        var $button = $(this);
+        var provider = String($button.data('provider') || '');
+        var $output = $('[data-linguarank-ai-test-output="' + provider + '"]');
+        var dirty = parseInt($('[data-linguarank-ai-settings-dirty-count]').first().text(), 10) || 0;
+        if (dirty > 0) {
+            $output.text(LinguaRankAIAdmin.strings.testSaveFirst).addClass('is-error').removeClass('is-ok');
+            return;
+        }
+        setButtonBusy($button, true);
+        $output.text(LinguaRankAIAdmin.strings.testRunning).removeClass('is-ok is-error');
+        $.ajax({
+            method: 'POST',
+            url: LinguaRankAIAdmin.ajaxUrl,
+            dataType: 'json',
+            data: { action: 'linguarank_ai_test_provider_connection', nonce: LinguaRankAIAdmin.nonce, provider: provider }
+        }).done(function (response) {
+            var ok = !!(response && response.success);
+            $output.text(ok ? response.data.message : messageFromResponse(response)).toggleClass('is-ok', ok).toggleClass('is-error', !ok);
+        }).fail(function (xhr) {
+            $output.text(messageFromResponse(xhr.responseJSON || null)).addClass('is-error').removeClass('is-ok');
+        }).always(function () {
+            setButtonBusy($button, false);
+        });
+    });
+
+    // Fill an endpoint field with a documented example address.
+    $(document).on('click', '.linguarank-ai-use-endpoint', function (event) {
+        event.preventDefault();
+        var $field = $($(this).data('target'));
+        $field.val(String($(this).data('endpoint') || '')).removeAttr('aria-invalid').trigger('input').trigger('change').trigger('focus');
+    });
+
+    // Removing a saved key is explicit and confirmed.
+    $(document).on('change', '.linguarank-ai-remove-key input[type="checkbox"]', function () {
+        var question = String($(this).data('confirm') || '');
+        if (this.checked && question && !window.confirm(question)) {
+            this.checked = false;
+        }
+    });
+
+    // Escape closes an open row menu and returns focus to its toggle.
+    $(document).on('keydown', function (event) {
+        if (event.key !== 'Escape') {
+            return;
+        }
+        $('details.linguarank-ai-row-menu[open]').each(function () {
+            this.open = false;
+            $(this).children('summary').trigger('focus');
+        });
+    });
+
+    // Keep help tooltips inside the viewport.
+    $(document).on('mouseenter focusin', '.linguarank-ai-help', function () {
+        var rect = this.getBoundingClientRect();
+        var half = Math.min(170, (window.innerWidth - 32) / 2);
+        $(this)
+            .toggleClass('is-align-end', rect.left + rect.width / 2 + half > window.innerWidth - 12)
+            .toggleClass('is-align-start', rect.left + rect.width / 2 - half < 12);
+    });
+
 })(jQuery);

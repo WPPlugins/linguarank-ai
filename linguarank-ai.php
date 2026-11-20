@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LinguaRank AI
  * Description: AI translation and SEO localization for Polylang, Gutenberg, Elementor, and ACF, with provider fallback.
- * Version: 1.2.4
+ * Version: 1.2.5
  * Author: irbiscss
  * Author URI: https://profiles.wordpress.org/irbiscss/
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LINGUARANK_AI_VERSION', '1.2.4');
+define('LINGUARANK_AI_VERSION', '1.2.5');
 define('LINGUARANK_AI_PLUGIN_FILE', __FILE__);
 define('LINGUARANK_AI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LINGUARANK_AI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -44,6 +44,8 @@ final class LinguaRank_AI_Plugin {
     const JOB_META_KEY = '_linguarank_ai_translation_job_state';
     const QA_META_KEY = '_linguarank_ai_quality_report';
     const MEMORY_PROMPT_VERSION = '2026-08-02-v12';
+    const OLLAMA_EXAMPLE_ENDPOINT = 'http://127.0.0.1:11434/v1/chat/completions';
+    const REJECTED_ENDPOINT_TRANSIENT = 'linguarank_ai_rejected_endpoint_';
 
     private static $instance = null;
     private $options = array();
@@ -54,6 +56,7 @@ final class LinguaRank_AI_Plugin {
     private $dashboard_rendering = false;
     private $dashboard_status_cache = array();
     private $dashboard_review_cache = null;
+    private $segment_request_stats = array();
 
     public static function instance() {
         if (self::$instance === null) {
@@ -92,6 +95,7 @@ final class LinguaRank_AI_Plugin {
         add_action('wp_ajax_linguarank_ai_clear_post_translations', array($this, 'ajax_clear_post_translations'));
         add_action('wp_ajax_linguarank_ai_clear_translation_memory', array($this, 'ajax_clear_translation_memory'));
         add_action('wp_ajax_linguarank_ai_test_openai_connection', array($this, 'ajax_test_openai_connection'));
+        add_action('wp_ajax_linguarank_ai_test_provider_connection', array($this, 'ajax_test_provider_connection'));
         add_action('wp_ajax_linguarank_ai_run_health_check', array($this, 'ajax_run_health_check'));
         add_action('wp_ajax_linguarank_ai_get_translation_progress', array($this, 'ajax_get_translation_progress'));
         add_action('wp_ajax_linguarank_ai_process_translation_job', array($this, 'ajax_process_translation_job'));
@@ -128,6 +132,8 @@ final class LinguaRank_AI_Plugin {
         }
 
         self::activate();
+        // activate() stores the defaults on a fresh install; continue from what is stored now.
+        $options = get_option(self::OPTION_KEY, array());
         if (is_array($options)) {
             $glossary = trim((string) ($options['glossary'] ?? ''));
             if ($glossary === '' || $glossary === trim(self::legacy_default_glossary())) {
@@ -156,7 +162,7 @@ final class LinguaRank_AI_Plugin {
             'custom_provider_enabled' => '0',
             'custom_provider_api_key' => '',
             'custom_provider_model' => 'qwen3:8b',
-            'custom_provider_endpoint' => 'http://127.0.0.1:11434/v1/chat/completions',
+            'custom_provider_endpoint' => '',
             'provider_mode' => 'auto',
             'provider_fallback' => '1',
             'enabled_languages' => array('uk', 'ru', 'en', 'pl'),
@@ -420,8 +426,22 @@ final class LinguaRank_AI_Plugin {
     private function language_flag_url($code, $info = array()) {
         $code = $this->normalize_language_code($code);
 
-        // English uses a deterministic US flag so regional-indicator emoji never split into "E N".
-        if ($code !== 'en' && function_exists('PLL')) {
+        // Polylang knows the flag of each configured language (en_US -> us, en_GB -> gb). Polylang 3.x ships SVG
+        // flags in vendor/wpsyntex/flags and returns data: URIs that wp_kses would strip, so use the file URL.
+        if (function_exists('PLL') && defined('POLYLANG_DIR')) {
+            $polylang = PLL();
+            $language = is_object($polylang) && isset($polylang->model) && is_object($polylang->model) && method_exists($polylang->model, 'get_language') ? $polylang->model->get_language($code) : null;
+            $flag_code = is_object($language) ? sanitize_key((string) ($language->flag_code ?? '')) : '';
+            if ($flag_code !== '') {
+                foreach (array('vendor/wpsyntex/flags/' . $flag_code . '.svg', 'flags/' . $flag_code . '.png') as $relative) {
+                    if (is_readable(trailingslashit(POLYLANG_DIR) . $relative)) {
+                        return esc_url_raw(plugins_url($relative, trailingslashit(POLYLANG_DIR) . 'polylang.php'));
+                    }
+                }
+            }
+        }
+
+        if (function_exists('PLL')) {
             $polylang = PLL();
             if (is_object($polylang) && isset($polylang->model) && is_object($polylang->model) && method_exists($polylang->model, 'get_language')) {
                 $language = $polylang->model->get_language($code);
@@ -440,9 +460,10 @@ final class LinguaRank_AI_Plugin {
 
         $country_code = $this->language_flag_country_code($code, $info);
         if ($country_code !== '' && defined('POLYLANG_DIR')) {
-            $flag_file = trailingslashit(POLYLANG_DIR) . 'flags/' . $country_code . '.png';
-            if (is_readable($flag_file)) {
-                return esc_url_raw(plugins_url('flags/' . $country_code . '.png', trailingslashit(POLYLANG_DIR) . 'polylang.php'));
+            foreach (array('vendor/wpsyntex/flags/' . $country_code . '.svg', 'flags/' . $country_code . '.png') as $relative) {
+                if (is_readable(trailingslashit(POLYLANG_DIR) . $relative)) {
+                    return esc_url_raw(plugins_url($relative, trailingslashit(POLYLANG_DIR) . 'polylang.php'));
+                }
             }
         }
 
@@ -456,10 +477,10 @@ final class LinguaRank_AI_Plugin {
         $classes = trim('linguarank-ai-flag-image ' . sanitize_html_class($class));
 
         if ($flag_url === '') {
-            return '<span class="linguarank-ai-flag-image is-placeholder" role="img" aria-label="' . esc_attr($name) . '" title="' . esc_attr($name) . '"></span>';
+            return '<span class="linguarank-ai-flag-image is-placeholder" role="img" aria-label="' . esc_attr($name) . '"></span>';
         }
 
-        return '<img class="' . esc_attr($classes) . '" src="' . esc_url($flag_url) . '" alt="' . esc_attr($name) . '" title="' . esc_attr($name) . '" width="24" height="16" loading="lazy" decoding="async">';
+        return '<img class="' . esc_attr($classes) . '" src="' . esc_url($flag_url) . '" alt="' . esc_attr($name) . '" width="24" height="16" loading="lazy" decoding="async">';
     }
 
     private function render_language_inline($code, $info = array(), $show_name = true, $class = '') {
@@ -821,7 +842,9 @@ final class LinguaRank_AI_Plugin {
         $options['cost_currency'] = strtoupper(substr(sanitize_key((string) ($options['cost_currency'] ?? 'USD')), 0, 6));
         $options['custom_provider_enabled'] = !empty($options['custom_provider_enabled']) ? '1' : '0';
         $options['custom_provider_model'] = $this->sanitize_model_id($options['custom_provider_model'] ?? self::defaults()['custom_provider_model'], self::defaults()['custom_provider_model']);
-        $options['custom_provider_endpoint'] = $this->is_allowed_api_endpoint($options['custom_provider_endpoint'] ?? '', 'custom') ? esc_url_raw($options['custom_provider_endpoint'], array('http', 'https')) : self::defaults()['custom_provider_endpoint'];
+        // The saved address is kept as saved. Reading settings must not depend on DNS or replace the address
+        // with another server; the WordPress HTTP API checks the destination again when a request is sent.
+        $options['custom_provider_endpoint'] = esc_url_raw(trim((string) ($options['custom_provider_endpoint'] ?? '')), array('http', 'https'));
         $options['model'] = $this->sanitize_model_choice('openai', $options['model'] ?? 'gpt-5.4', 'gpt-5.4');
         $options['gemini_model'] = $this->sanitize_model_choice('gemini', $options['gemini_model'] ?? self::defaults()['gemini_model'], self::defaults()['gemini_model']);
         $options['deepseek_model'] = $this->sanitize_model_choice('deepseek', $options['deepseek_model'] ?? self::defaults()['deepseek_model'], self::defaults()['deepseek_model']);
@@ -959,83 +982,142 @@ final class LinguaRank_AI_Plugin {
         return $model;
     }
 
-    private function sanitize_api_endpoint($endpoint, $default, $label = 'API endpoint', $provider = '', $strict_provider_hosts = '1') {
+    private function sanitize_api_endpoint($endpoint, $default, $label = 'API endpoint', $provider = '', $strict_provider_hosts = '1', $previous = '') {
         $endpoint = trim((string) $endpoint);
         $endpoint = $endpoint === '' ? $default : $endpoint;
-        $endpoint = esc_url_raw($endpoint, array('https'));
+        $previous = trim((string) $previous) !== '' ? (string) $previous : $default;
+        $clean = esc_url_raw($endpoint, array('https'));
+        $check_dns = untrailingslashit($clean) !== untrailingslashit($previous);
+        $check = preg_match('#^[a-z][a-z0-9+.-]*://#i', $endpoint)
+            ? LinguaRank_AI_Security::endpoint_check($clean !== '' ? $clean : $endpoint, $provider, $strict_provider_hosts, $check_dns)
+            : array('syntax', '');
 
-        if ($endpoint && $this->is_allowed_api_endpoint($endpoint, $provider, $strict_provider_hosts)) {
-            return $endpoint;
+        if ($clean !== '' && $check[0] === '') {
+            return $clean;
         }
 
         if (function_exists('add_settings_error')) {
             add_settings_error(
                 self::OPTION_KEY,
                 'linguarank_ai_invalid_endpoint_' . sanitize_key($label),
-                $this->t('invalid_endpoint', array(sanitize_text_field($label))),
+                $this->t('invalid_endpoint', array(sanitize_text_field($label))) . ' ' . $this->endpoint_problem_text($check[0], $endpoint) . ' ' . $this->t('endpoint_kept_previous'),
                 'error'
             );
         }
 
-        return $default;
+        return $previous;
     }
 
-    private function sanitize_custom_endpoint($endpoint) {
-        $endpoint = esc_url_raw(trim((string) $endpoint), array('http', 'https'));
-        if ($this->is_allowed_api_endpoint($endpoint, 'custom')) {
-            return $endpoint;
+    /**
+     * Turn a base URL into the Chat Completions address without adding the path twice.
+     * Returns array(url, note) where note explains an automatic change.
+     */
+    private function normalize_chat_completions_endpoint($url) {
+        $url = trim((string) $url);
+        $parts = wp_parse_url($url);
+        if (!is_array($parts) || empty($parts['host'])) {
+            return array($url, '');
+        }
+        $path = (string) ($parts['path'] ?? '');
+        $trimmed = rtrim($path, '/');
+        if (preg_match('#/chat/completions$#i', $trimmed)) {
+            return array($url, '');
+        }
+        if ($trimmed === '') {
+            $suffix = '/v1/chat/completions';
+        } elseif (preg_match('#/v1$#i', $trimmed)) {
+            $suffix = '/chat/completions';
+        } else {
+            return array($url, '');
+        }
+        $new = strtolower((string) ($parts['scheme'] ?? 'https')) . '://' . (strpos((string) $parts['host'], ':') !== false && strpos((string) $parts['host'], '[') !== 0 ? '[' . $parts['host'] . ']' : $parts['host'])
+            . (isset($parts['port']) ? ':' . (int) $parts['port'] : '')
+            . $trimmed . $suffix
+            . (isset($parts['query']) ? '?' . $parts['query'] : '');
+
+        return array($new, $this->t('endpoint_path_added', array($suffix)));
+    }
+
+    /**
+     * Validate the custom Chat Completions address. Invalid input keeps the previous configuration,
+     * shows the reason near the field and keeps the typed address (without credentials) for correction.
+     */
+    private function sanitize_custom_endpoint($endpoint, $previous = '') {
+        $typed = trim((string) $endpoint);
+        $previous = (string) $previous;
+        if ($typed === '') {
+            return '';
+        }
+
+        list($normalized, $note) = $this->normalize_chat_completions_endpoint($typed);
+        $clean = esc_url_raw($normalized, array('http', 'https'));
+        $check_dns = untrailingslashit($clean) !== untrailingslashit($previous);
+        $check = preg_match('#^[a-z][a-z0-9+.-]*://#i', $typed)
+            ? LinguaRank_AI_Security::endpoint_check($clean !== '' ? $clean : $typed, 'custom', '0', $check_dns)
+            : array('syntax', '');
+        $user_id = function_exists('get_current_user_id') ? get_current_user_id() : 0;
+
+        if ($clean !== '' && $check[0] === '') {
+            delete_transient(self::REJECTED_ENDPOINT_TRANSIENT . $user_id);
+            if ($note !== '' && function_exists('add_settings_error')) {
+                add_settings_error(self::OPTION_KEY, 'linguarank_ai_custom_endpoint_normalized', $this->t('endpoint_saved_as', array(LinguaRank_AI_Security::strip_url_credentials($clean))) . ' ' . $note, 'info');
+            }
+
+            return $clean;
+        }
+
+        $message = $this->endpoint_problem_text($check[0], $typed);
+        $message .= ' ' . ($previous !== '' ? $this->t('endpoint_kept_previous') : $this->t('endpoint_not_saved'));
+        if ($user_id) {
+            set_transient(self::REJECTED_ENDPOINT_TRANSIENT . $user_id, array(
+                'input' => LinguaRank_AI_Security::strip_url_credentials($typed),
+                'code' => $check[0],
+                'message' => $message,
+            ), 15 * MINUTE_IN_SECONDS);
         }
         if (function_exists('add_settings_error')) {
-            add_settings_error(self::OPTION_KEY, 'linguarank_ai_invalid_custom_endpoint', $this->t('custom_endpoint_invalid'), 'error');
+            add_settings_error(self::OPTION_KEY, 'linguarank_ai_invalid_custom_endpoint', $this->t('custom_provider_endpoint') . ': ' . $message, 'error');
         }
 
-        return self::defaults()['custom_provider_endpoint'];
+        return $previous;
     }
 
+    /**
+     * Plain-language reason for an endpoint_check() code.
+     */
+    private function endpoint_problem_text($code, $url = '') {
+        $parts = wp_parse_url((string) $url);
+        $port = is_array($parts) && isset($parts['port']) ? (string) $parts['port'] : '';
+        $messages = array(
+            'empty' => $this->t('endpoint_problem_empty'),
+            'syntax' => $this->t('endpoint_problem_syntax'),
+            'scheme' => $this->t('endpoint_problem_scheme'),
+            'credentials' => $this->t('endpoint_problem_credentials'),
+            'private_network' => $this->t('endpoint_problem_private'),
+            'ipv6_literal' => $this->t('endpoint_problem_ipv6'),
+            'port' => $this->t('endpoint_problem_port', array($port)),
+            'dns' => $this->t('endpoint_problem_dns'),
+            'host_not_allowed' => $this->t('endpoint_problem_host'),
+        );
+
+        return $messages[$code] ?? $this->t('custom_endpoint_invalid');
+    }
+
+    /**
+     * Network-free endpoint check used when reading settings and before sending; the WordPress HTTP API
+     * performs the DNS and port checks for public endpoints at send time.
+     */
     private function is_allowed_api_endpoint($url, $provider = '', $strict_provider_hosts = null) {
         $provider = sanitize_key((string) $provider);
         $url = esc_url_raw(trim((string) $url), $provider === 'custom' ? array('http', 'https') : array('https'));
         if ($url === '') {
             return false;
         }
-
-        $parts = wp_parse_url($url);
-        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
-            return false;
-        }
-
-        $scheme = strtolower((string) $parts['scheme']);
-        $host = strtolower(trim((string) $parts['host'], '[]'));
-        $loopback = in_array($host, array('localhost', '127.0.0.1', '::1'), true);
-        if ($provider === 'custom') {
-            if (($scheme !== 'https' && !($scheme === 'http' && $loopback)) || isset($parts['user']) || isset($parts['pass'])) {
-                return false;
-            }
-        } elseif ($scheme !== 'https') {
-            return false;
-        }
-
-        if (!$loopback && function_exists('wp_http_validate_url') && !wp_http_validate_url($url)) {
-            return false;
-        }
-
-        if (!$loopback && $this->is_private_api_host($host)) {
-            return false;
-        }
-
-        if ($provider === 'custom') {
-            return true;
-        }
-
         if ($strict_provider_hosts === null) {
             $strict_provider_hosts = $this->option('strict_provider_hosts', '1');
         }
 
-        if ((string) $strict_provider_hosts === '1' && !$this->is_provider_host_allowed($host, $provider)) {
-            return false;
-        }
-
-        return true;
+        return LinguaRank_AI_Security::endpoint_check($url, $provider, (string) $strict_provider_hosts, false)[0] === '';
     }
 
     private function is_provider_host_allowed($host, $provider = '') {
@@ -1053,9 +1135,16 @@ final class LinguaRank_AI_Plugin {
     public function sanitize_options($input) {
         $old = $this->get_options();
         $input = is_array($input) ? $input : array();
-        $is_partial_save = !empty($input['_partial']);
-        if ($is_partial_save) {
-            $input = wp_parse_args($input, $old);
+        $raw_input = $input;
+        // Every form posts only its own fields; checkboxes post a hidden "0" first. A field that is not in
+        // the request keeps its saved value, so saving one tab (or importing a partial file) never resets
+        // the glossary, models or switches of another tab.
+        $input = wp_parse_args($input, $old);
+        foreach (array('api_key', 'gemini_api_key', 'deepseek_api_key', 'openrouter_api_key', 'custom_provider_api_key') as $key_name) {
+            if (!empty($raw_input['remove_' . $key_name])) {
+                $input[$key_name] = '';
+                $old[$key_name] = '';
+            }
         }
 
         $api_key = isset($input['api_key']) ? trim((string) $input['api_key']) : '';
@@ -1084,19 +1173,23 @@ final class LinguaRank_AI_Plugin {
         }
 
         $strict_provider_hosts = !empty($input['strict_provider_hosts']) ? '1' : '0';
-        $endpoint = $this->sanitize_api_endpoint($input['endpoint'] ?? self::defaults()['endpoint'], self::defaults()['endpoint'], 'OpenAI endpoint', 'openai', $strict_provider_hosts);
-        $gemini_endpoint = $this->sanitize_api_endpoint($input['gemini_endpoint'] ?? self::defaults()['gemini_endpoint'], self::defaults()['gemini_endpoint'], 'Gemini endpoint', 'gemini', $strict_provider_hosts);
-        $deepseek_endpoint = $this->sanitize_api_endpoint($input['deepseek_endpoint'] ?? self::defaults()['deepseek_endpoint'], self::defaults()['deepseek_endpoint'], 'DeepSeek endpoint', 'deepseek', $strict_provider_hosts);
-        $openrouter_endpoint = $this->sanitize_api_endpoint($input['openrouter_endpoint'] ?? self::defaults()['openrouter_endpoint'], self::defaults()['openrouter_endpoint'], 'OpenRouter endpoint', 'openrouter', $strict_provider_hosts);
-        $custom_provider_endpoint = $this->sanitize_custom_endpoint($input['custom_provider_endpoint'] ?? self::defaults()['custom_provider_endpoint']);
+        $endpoint = $this->sanitize_api_endpoint($input['endpoint'] ?? self::defaults()['endpoint'], self::defaults()['endpoint'], 'OpenAI endpoint', 'openai', $strict_provider_hosts, $old['endpoint'] ?? '');
+        $gemini_endpoint = $this->sanitize_api_endpoint($input['gemini_endpoint'] ?? self::defaults()['gemini_endpoint'], self::defaults()['gemini_endpoint'], 'Gemini endpoint', 'gemini', $strict_provider_hosts, $old['gemini_endpoint'] ?? '');
+        $deepseek_endpoint = $this->sanitize_api_endpoint($input['deepseek_endpoint'] ?? self::defaults()['deepseek_endpoint'], self::defaults()['deepseek_endpoint'], 'DeepSeek endpoint', 'deepseek', $strict_provider_hosts, $old['deepseek_endpoint'] ?? '');
+        $openrouter_endpoint = $this->sanitize_api_endpoint($input['openrouter_endpoint'] ?? self::defaults()['openrouter_endpoint'], self::defaults()['openrouter_endpoint'], 'OpenRouter endpoint', 'openrouter', $strict_provider_hosts, $old['openrouter_endpoint'] ?? '');
+        $custom_provider_endpoint = $this->sanitize_custom_endpoint($input['custom_provider_endpoint'] ?? '', (string) ($old['custom_provider_endpoint'] ?? ''));
         $provider_mode = $this->sanitize_provider_mode($input['provider_mode'] ?? ($old['provider_mode'] ?? self::defaults()['provider_mode']));
         $provider_fallback = !empty($input['provider_fallback']) ? '1' : '0';
         $glossary = $this->safe_substr(sanitize_textarea_field((string) ($input['glossary'] ?? '')), 0, 12000);
-        $legacy_custom_languages = $this->clean_custom_languages($input['custom_languages_text'] ?? ($input['custom_languages'] ?? array()));
-        $selected_custom_languages = $this->custom_languages_from_codes($input['custom_language_codes'] ?? array());
-        $custom_languages = array_merge($legacy_custom_languages, $selected_custom_languages);
+        if (array_key_exists('custom_language_codes', $raw_input) || array_key_exists('custom_languages_text', $raw_input) || array_key_exists('custom_languages', $raw_input)) {
+            $legacy_custom_languages = $this->clean_custom_languages($raw_input['custom_languages_text'] ?? ($raw_input['custom_languages'] ?? array()));
+            $selected_custom_languages = $this->custom_languages_from_codes(array_filter((array) ($raw_input['custom_language_codes'] ?? array())));
+            $custom_languages = array_merge($legacy_custom_languages, $selected_custom_languages);
+        } else {
+            $custom_languages = $this->clean_custom_languages($old['custom_languages'] ?? array());
+        }
         $this->ensure_polylang_languages($custom_languages);
-        $enabled_languages = $this->clean_languages($input['enabled_languages'] ?? array(), $custom_languages);
+        $enabled_languages = $this->clean_languages(array_filter((array) ($input['enabled_languages'] ?? array())), $custom_languages);
         $new_custom_languages = array_values(array_diff(array_keys($custom_languages), array_keys($old['custom_languages'] ?? array())));
         if ($new_custom_languages) {
             $enabled_languages = $this->clean_languages(array_merge($enabled_languages, $new_custom_languages), $custom_languages);
@@ -1123,7 +1216,7 @@ final class LinguaRank_AI_Plugin {
             'provider_fallback' => $provider_fallback,
             'enabled_languages' => $enabled_languages,
             'custom_languages' => $custom_languages,
-            'post_types' => $this->clean_post_types($input['post_types'] ?? array()),
+            'post_types' => $this->clean_post_types(array_filter((array) ($input['post_types'] ?? array()))),
             'auto_generate' => !empty($input['auto_generate']) ? '1' : '0',
             'timeout' => min(300, max(20, absint($input['timeout'] ?? 120))),
             'temperature' => max(0, min(1, (float) ($input['temperature'] ?? 0.2))),
@@ -1430,6 +1523,8 @@ final class LinguaRank_AI_Plugin {
                     'reviewSaved' => $this->t('review_saved'),
                     'benchmarkReady' => $this->t('benchmark_ready'),
                     'estimateHint' => $this->t('estimate_hint'),
+                    'testRunning' => $this->t('test_running'),
+                    'testSaveFirst' => $this->t('test_next_save_first'),
                 ),
             ));
         }
@@ -1502,7 +1597,7 @@ final class LinguaRank_AI_Plugin {
             'paged' => $paged,
             's' => $search,
             'lang' => '',
-            'orderby' => 'modified',
+            'orderby' => array('modified' => 'DESC', 'ID' => 'DESC'),
             'order' => 'DESC',
             'ignore_sticky_posts' => true,
             'update_post_term_cache' => false,
@@ -3334,6 +3429,194 @@ final class LinguaRank_AI_Plugin {
                 'token_mode_quality_note' => 'Менші пакети для складної верстки. Токенів більше, але помилки краще ізолюються.',
             ),
         );
+        $net_texts = array(
+            'en' => array(
+                'endpoint_kept_previous' => 'The previous working address was kept.',
+                'endpoint_not_saved' => 'Nothing was saved for this field.',
+                'endpoint_path_added' => 'Added %s to the base URL.',
+                'endpoint_saved_as' => 'Saved Chat Completions address: %s.',
+                'endpoint_problem_empty' => 'The address is empty.',
+                'endpoint_problem_syntax' => 'This is not a complete URL. Example: https://llm.example.com/v1/chat/completions',
+                'endpoint_problem_scheme' => 'Use HTTPS for a server that is not on this machine. Plain HTTP is accepted only for localhost, 127.0.0.1 or ::1, or for the address set in LINGUARANK_AI_TRUSTED_ENDPOINT in wp-config.php.',
+                'endpoint_problem_credentials' => 'Remove the user name and password from the URL. Put the token into the API key field instead.',
+                'endpoint_problem_private' => 'The host is in a private or reserved network (for example 10.x, 172.16-31.x, 192.168.x, 100.64-127.x). WordPress blocks such destinations from the web form. Use a public HTTPS reverse proxy, or let the server owner define LINGUARANK_AI_TRUSTED_ENDPOINT in wp-config.php.',
+                'endpoint_problem_ipv6' => 'The WordPress HTTP API does not accept IPv6 literal addresses for external servers. Use a host name.',
+                'endpoint_problem_port' => 'WordPress allows external requests only to ports 80, 443 and 8080; port %s is blocked. Publish the server on 443 behind a reverse proxy, or let the server owner define LINGUARANK_AI_TRUSTED_ENDPOINT in wp-config.php.',
+                'endpoint_problem_dns' => 'This server cannot resolve the host name right now. Check the spelling and the server DNS, then save again.',
+                'endpoint_problem_host' => 'Strict provider hosts is on, so only the official host of this provider is accepted.',
+                'custom_endpoint_missing' => 'No Chat Completions address is saved for the custom provider.',
+                'provider_empty_body' => 'the server returned an empty response.',
+                'provider_html_body' => 'the server returned an HTML page instead of JSON (wrong path, login page, or a proxy error).',
+                'provider_bad_json' => 'the response is not valid JSON (%s). It may be truncated.',
+                'provider_no_choices' => 'the response has no "choices"; this does not look like a Chat Completions answer.',
+                'provider_truncated' => 'the answer was cut off (finish_reason=length, max_tokens=%d). Increase Max output tokens or lower the batch size.',
+                'provider_content_filter' => 'the provider stopped the answer with its content filter.',
+                'provider_no_text' => 'the response has no message text.',
+                'http_auth' => 'the API key was rejected or has no access to this model.',
+                'http_not_found' => 'route or model not found. Check that the path %1$s is the Chat Completions route and that the model "%2$s" exists on this server.',
+                'http_rate_limit' => 'rate limit or quota reached.',
+                'http_retry_after' => 'The server asks to retry after %s.',
+                'http_bad_request' => 'the server rejected the request parameters.',
+                'http_server_error' => 'the server reported an internal or gateway error.',
+                'http_unexpected' => 'unexpected response.',
+                'server_said' => 'Server message: %s',
+                'transport_blocked_prefix' => 'Request not sent:',
+                'transport_blocked' => 'the WordPress HTTP API refused this destination.',
+                'transport_dns' => 'DNS: the host name could not be resolved from this server.',
+                'transport_tcp' => 'TCP: the connection was refused or the host is unreachable (wrong port, firewall, or the service is not running).',
+                'transport_timeout' => 'Timeout: the server did not answer in time. Increase the timeout or reduce the batch size.',
+                'transport_tls' => 'TLS: the certificate could not be verified or the secure connection failed.',
+                'transport_empty' => 'The server closed the connection without an answer.',
+                'transport_reset' => 'The connection was reset while reading the answer.',
+                'use_ollama_address' => 'Use the local Ollama address',
+                'endpoint_example' => 'Example: http://127.0.0.1:11434/v1/chat/completions (Ollama on this server) or https://llm.example.com/v1/chat/completions',
+                'custom_status_incomplete' => 'Setup is not finished: enter the Chat Completions address.',
+                'custom_status_mode_local' => 'Local server on this machine',
+                'custom_status_mode_public' => 'Public HTTPS server (WordPress HTTP API checks apply)',
+                'custom_status_mode_trusted' => 'Trusted address from wp-config.php',
+                'custom_status_invalid' => 'The saved address is not usable now:',
+                'custom_status_will_send' => 'Requests go to %s',
+                'endpoint_modes_help' => 'Supported: a public HTTPS server (ports 443, 80, 8080); a local server on this machine (localhost, 127.0.0.1, ::1, any port, HTTP allowed); a private network or another port only through a public HTTPS reverse proxy, or when the server owner adds define( \'LINGUARANK_AI_TRUSTED_ENDPOINT\', \'http://10.0.0.5:8000/v1/chat/completions\' ); to wp-config.php. A base URL ending in /v1 gets /chat/completions added once.',
+                'endpoint_rejected_inline' => 'Not saved:',
+                'endpoint_modes_title' => 'Which addresses are accepted?',
+                'remove_saved_key' => 'Remove saved key',
+                'remove_key_confirm' => 'Remove the saved API key when settings are saved?',
+                'test_connection' => 'Test connection',
+                'test_connection_note' => 'Sends one short neutral test request with the saved settings of this provider only (no fallback). It may use quota.',
+                'test_running' => 'Testing the connection...',
+                'test_ok' => '%1$s answered with model %2$s in %3$d ms. The answer follows the translation format.',
+                'test_failed' => '%1$s: test failed after %2$d ms. %3$s',
+                'test_bad_format' => 'The server answered, but not in the format needed for translation: %s',
+                'test_next_save_first' => 'Save the settings first, then run the test.',
+                'test_not_configured' => 'This provider is not configured.',
+                'test_endpoint' => 'Address: %s',
+            ),
+            'ru' => array(
+                'endpoint_kept_previous' => 'Сохранён прежний рабочий адрес.',
+                'endpoint_not_saved' => 'Для этого поля ничего не сохранено.',
+                'endpoint_path_added' => 'К базовому адресу добавлено %s.',
+                'endpoint_saved_as' => 'Сохранён адрес Chat Completions: %s.',
+                'endpoint_problem_empty' => 'Адрес пустой.',
+                'endpoint_problem_syntax' => 'Это неполный URL. Пример: https://llm.example.com/v1/chat/completions',
+                'endpoint_problem_scheme' => 'Для сервера не на этой машине нужен HTTPS. HTTP допускается только для localhost, 127.0.0.1 или ::1 либо для адреса из LINGUARANK_AI_TRUSTED_ENDPOINT в wp-config.php.',
+                'endpoint_problem_credentials' => 'Уберите логин и пароль из URL. Токен укажите в поле API-ключа.',
+                'endpoint_problem_private' => 'Хост находится в частной или зарезервированной сети (например 10.x, 172.16-31.x, 192.168.x, 100.64-127.x). WordPress не разрешает такие адреса из веб-формы. Используйте публичный HTTPS reverse proxy или попросите владельца сервера задать LINGUARANK_AI_TRUSTED_ENDPOINT в wp-config.php.',
+                'endpoint_problem_ipv6' => 'WordPress HTTP API не принимает IPv6-адреса внешних серверов в виде чисел. Укажите имя хоста.',
+                'endpoint_problem_port' => 'WordPress разрешает внешние запросы только на порты 80, 443 и 8080; порт %s заблокирован. Опубликуйте сервер на 443 через reverse proxy или попросите владельца сервера задать LINGUARANK_AI_TRUSTED_ENDPOINT в wp-config.php.',
+                'endpoint_problem_dns' => 'Сервер сайта сейчас не может разрешить имя хоста. Проверьте написание и DNS сервера и сохраните ещё раз.',
+                'endpoint_problem_host' => 'Включены «Строгие хосты провайдеров», поэтому принимается только официальный хост этого провайдера.',
+                'custom_endpoint_missing' => 'Для пользовательского провайдера не сохранён адрес Chat Completions.',
+                'provider_empty_body' => 'сервер вернул пустой ответ.',
+                'provider_html_body' => 'сервер вернул HTML-страницу вместо JSON (неверный путь, страница входа или ошибка прокси).',
+                'provider_bad_json' => 'ответ не является корректным JSON (%s). Возможно, он обрезан.',
+                'provider_no_choices' => 'в ответе нет «choices»; это не похоже на ответ Chat Completions.',
+                'provider_truncated' => 'ответ обрезан (finish_reason=length, max_tokens=%d). Увеличьте «Макс. токенов ответа» или уменьшите размер пакета.',
+                'provider_content_filter' => 'провайдер остановил ответ своим фильтром содержимого.',
+                'provider_no_text' => 'в ответе нет текста сообщения.',
+                'http_auth' => 'API-ключ отклонён или у него нет доступа к этой модели.',
+                'http_not_found' => 'маршрут или модель не найдены. Проверьте, что путь %1$s — это маршрут Chat Completions, а модель «%2$s» есть на этом сервере.',
+                'http_rate_limit' => 'достигнут лимит запросов или квоты.',
+                'http_retry_after' => 'Сервер просит повторить через %s.',
+                'http_bad_request' => 'сервер отклонил параметры запроса.',
+                'http_server_error' => 'сервер сообщил о внутренней ошибке или ошибке шлюза.',
+                'http_unexpected' => 'неожиданный ответ.',
+                'server_said' => 'Сообщение сервера: %s',
+                'transport_blocked_prefix' => 'Запрос не отправлен:',
+                'transport_blocked' => 'WordPress HTTP API отклонил этот адрес.',
+                'transport_dns' => 'DNS: имя хоста не разрешается с этого сервера.',
+                'transport_tcp' => 'TCP: соединение отклонено или хост недоступен (неверный порт, файрвол или служба не запущена).',
+                'transport_timeout' => 'Таймаут: сервер не ответил вовремя. Увеличьте таймаут или уменьшите пакет.',
+                'transport_tls' => 'TLS: не удалось проверить сертификат или установить защищённое соединение.',
+                'transport_empty' => 'Сервер закрыл соединение без ответа.',
+                'transport_reset' => 'Соединение сброшено во время чтения ответа.',
+                'use_ollama_address' => 'Подставить адрес локальной Ollama',
+                'endpoint_example' => 'Пример: http://127.0.0.1:11434/v1/chat/completions (Ollama на этом сервере) или https://llm.example.com/v1/chat/completions',
+                'custom_status_incomplete' => 'Настройка не завершена: укажите адрес Chat Completions.',
+                'custom_status_mode_local' => 'Локальный сервер на этой машине',
+                'custom_status_mode_public' => 'Публичный HTTPS-сервер (действуют проверки WordPress HTTP API)',
+                'custom_status_mode_trusted' => 'Доверенный адрес из wp-config.php',
+                'custom_status_invalid' => 'Сохранённый адрес сейчас нельзя использовать:',
+                'custom_status_will_send' => 'Запросы уходят на %s',
+                'endpoint_modes_help' => 'Поддерживается: публичный HTTPS-сервер (порты 443, 80, 8080); локальный сервер на этой машине (localhost, 127.0.0.1, ::1, любой порт, можно HTTP); частная сеть или другой порт — только через публичный HTTPS reverse proxy или если владелец сервера добавит в wp-config.php define( \'LINGUARANK_AI_TRUSTED_ENDPOINT\', \'http://10.0.0.5:8000/v1/chat/completions\' );. К базовому адресу, оканчивающемуся на /v1, один раз добавляется /chat/completions.',
+                'endpoint_rejected_inline' => 'Не сохранено:',
+                'endpoint_modes_title' => 'Какие адреса принимаются?',
+                'remove_saved_key' => 'Удалить сохранённый ключ',
+                'remove_key_confirm' => 'Удалить сохранённый API-ключ при сохранении настроек?',
+                'test_connection' => 'Проверить подключение',
+                'test_connection_note' => 'Отправляет один короткий нейтральный тестовый запрос с сохранёнными настройками только этого провайдера (без резервных). Может расходовать квоту.',
+                'test_running' => 'Проверяю подключение...',
+                'test_ok' => '%1$s ответил моделью %2$s за %3$d мс. Ответ подходит для перевода.',
+                'test_failed' => '%1$s: проверка не прошла за %2$d мс. %3$s',
+                'test_bad_format' => 'Сервер ответил, но не в формате, нужном для перевода: %s',
+                'test_next_save_first' => 'Сначала сохраните настройки, затем запустите проверку.',
+                'test_not_configured' => 'Этот провайдер не настроен.',
+                'test_endpoint' => 'Адрес: %s',
+            ),
+            'uk' => array(
+                'endpoint_kept_previous' => 'Збережено попередню робочу адресу.',
+                'endpoint_not_saved' => 'Для цього поля нічого не збережено.',
+                'endpoint_path_added' => 'До базової адреси додано %s.',
+                'endpoint_saved_as' => 'Збережено адресу Chat Completions: %s.',
+                'endpoint_problem_empty' => 'Адреса порожня.',
+                'endpoint_problem_syntax' => 'Це неповний URL. Приклад: https://llm.example.com/v1/chat/completions',
+                'endpoint_problem_scheme' => 'Для сервера не на цій машині потрібен HTTPS. HTTP дозволено лише для localhost, 127.0.0.1 або ::1 чи для адреси з LINGUARANK_AI_TRUSTED_ENDPOINT у wp-config.php.',
+                'endpoint_problem_credentials' => 'Приберіть логін і пароль з URL. Токен вкажіть у полі API-ключа.',
+                'endpoint_problem_private' => 'Хост у приватній або зарезервованій мережі (наприклад 10.x, 172.16-31.x, 192.168.x, 100.64-127.x). WordPress не дозволяє такі адреси з веб-форми. Використайте публічний HTTPS reverse proxy або попросіть власника сервера задати LINGUARANK_AI_TRUSTED_ENDPOINT у wp-config.php.',
+                'endpoint_problem_ipv6' => 'WordPress HTTP API не приймає числові IPv6-адреси зовнішніх серверів. Вкажіть ім’я хоста.',
+                'endpoint_problem_port' => 'WordPress дозволяє зовнішні запити лише на порти 80, 443 і 8080; порт %s заблоковано. Опублікуйте сервер на 443 через reverse proxy або попросіть власника сервера задати LINGUARANK_AI_TRUSTED_ENDPOINT у wp-config.php.',
+                'endpoint_problem_dns' => 'Сервер сайту зараз не може визначити ім’я хоста. Перевірте написання та DNS сервера і збережіть ще раз.',
+                'endpoint_problem_host' => 'Увімкнено «Суворі хости провайдерів», тому приймається лише офіційний хост цього провайдера.',
+                'custom_endpoint_missing' => 'Для користувацького провайдера не збережено адресу Chat Completions.',
+                'provider_empty_body' => 'сервер повернув порожню відповідь.',
+                'provider_html_body' => 'сервер повернув HTML-сторінку замість JSON (неправильний шлях, сторінка входу або помилка проксі).',
+                'provider_bad_json' => 'відповідь не є коректним JSON (%s). Можливо, її обрізано.',
+                'provider_no_choices' => 'у відповіді немає «choices»; це не схоже на відповідь Chat Completions.',
+                'provider_truncated' => 'відповідь обрізано (finish_reason=length, max_tokens=%d). Збільште «Макс. токенів відповіді» або зменште розмір пакета.',
+                'provider_content_filter' => 'провайдер зупинив відповідь своїм фільтром вмісту.',
+                'provider_no_text' => 'у відповіді немає тексту повідомлення.',
+                'http_auth' => 'API-ключ відхилено або він не має доступу до цієї моделі.',
+                'http_not_found' => 'маршрут або модель не знайдено. Перевірте, що шлях %1$s — це маршрут Chat Completions, а модель «%2$s» є на цьому сервері.',
+                'http_rate_limit' => 'досягнуто ліміту запитів або квоти.',
+                'http_retry_after' => 'Сервер просить повторити через %s.',
+                'http_bad_request' => 'сервер відхилив параметри запиту.',
+                'http_server_error' => 'сервер повідомив про внутрішню помилку або помилку шлюзу.',
+                'http_unexpected' => 'неочікувана відповідь.',
+                'server_said' => 'Повідомлення сервера: %s',
+                'transport_blocked_prefix' => 'Запит не надіслано:',
+                'transport_blocked' => 'WordPress HTTP API відхилив цю адресу.',
+                'transport_dns' => 'DNS: ім’я хоста не визначається з цього сервера.',
+                'transport_tcp' => 'TCP: з’єднання відхилено або хост недоступний (неправильний порт, файрвол або служба не запущена).',
+                'transport_timeout' => 'Тайм-аут: сервер не відповів вчасно. Збільште тайм-аут або зменште пакет.',
+                'transport_tls' => 'TLS: не вдалося перевірити сертифікат або встановити захищене з’єднання.',
+                'transport_empty' => 'Сервер закрив з’єднання без відповіді.',
+                'transport_reset' => 'З’єднання скинуто під час читання відповіді.',
+                'use_ollama_address' => 'Підставити адресу локальної Ollama',
+                'endpoint_example' => 'Приклад: http://127.0.0.1:11434/v1/chat/completions (Ollama на цьому сервері) або https://llm.example.com/v1/chat/completions',
+                'custom_status_incomplete' => 'Налаштування не завершено: вкажіть адресу Chat Completions.',
+                'custom_status_mode_local' => 'Локальний сервер на цій машині',
+                'custom_status_mode_public' => 'Публічний HTTPS-сервер (діють перевірки WordPress HTTP API)',
+                'custom_status_mode_trusted' => 'Довірена адреса з wp-config.php',
+                'custom_status_invalid' => 'Збережену адресу зараз не можна використати:',
+                'custom_status_will_send' => 'Запити надсилаються на %s',
+                'endpoint_modes_help' => 'Підтримується: публічний HTTPS-сервер (порти 443, 80, 8080); локальний сервер на цій машині (localhost, 127.0.0.1, ::1, будь-який порт, можна HTTP); приватна мережа або інший порт — лише через публічний HTTPS reverse proxy або якщо власник сервера додасть у wp-config.php define( \'LINGUARANK_AI_TRUSTED_ENDPOINT\', \'http://10.0.0.5:8000/v1/chat/completions\' );. До базової адреси, що закінчується на /v1, один раз додається /chat/completions.',
+                'endpoint_rejected_inline' => 'Не збережено:',
+                'endpoint_modes_title' => 'Які адреси приймаються?',
+                'remove_saved_key' => 'Видалити збережений ключ',
+                'remove_key_confirm' => 'Видалити збережений API-ключ під час збереження налаштувань?',
+                'test_connection' => 'Перевірити підключення',
+                'test_connection_note' => 'Надсилає один короткий нейтральний тестовий запит зі збереженими налаштуваннями лише цього провайдера (без резервних). Може витрачати квоту.',
+                'test_running' => 'Перевіряю підключення...',
+                'test_ok' => '%1$s відповів моделлю %2$s за %3$d мс. Відповідь підходить для перекладу.',
+                'test_failed' => '%1$s: перевірка не вдалася за %2$d мс. %3$s',
+                'test_bad_format' => 'Сервер відповів, але не у форматі, потрібному для перекладу: %s',
+                'test_next_save_first' => 'Спершу збережіть налаштування, потім запустіть перевірку.',
+                'test_not_configured' => 'Цей провайдер не налаштовано.',
+                'test_endpoint' => 'Адреса: %s',
+            ),
+        );
+        foreach ($net_texts as $locale_key => $net_locale_texts) {
+            $design_texts[$locale_key] = array_merge($design_texts[$locale_key] ?? array(), $net_locale_texts);
+        }
         foreach ($design_texts as $locale_key => $design_locale_texts) {
             $feature_texts[$locale_key] = array_merge($feature_texts[$locale_key] ?? array(), $design_locale_texts);
         }
@@ -3610,7 +3893,7 @@ final class LinguaRank_AI_Plugin {
             return '';
         }
 
-        return '<span class="linguarank-ai-help" tabindex="0" role="note" data-linguarank-ai-tooltip="' . esc_attr($text) . '">?</span>';
+        return '<span class="linguarank-ai-help" tabindex="0" role="note" aria-label="' . esc_attr($text) . '" data-linguarank-ai-tooltip="' . esc_attr($text) . '">?</span>';
     }
 
     private function allowed_admin_html() {
@@ -3664,6 +3947,14 @@ final class LinguaRank_AI_Plugin {
             'data-linguarank-ai-glossary-rows'        => true,
             'data-linguarank-ai-glossary-template'    => true,
             'data-linguarank-ai-reviewer'             => true,
+            'data-linguarank-ai-test-output'          => true,
+            'data-provider'                           => true,
+            'data-endpoint'                           => true,
+            'data-target'                             => true,
+            'data-confirm'                            => true,
+            'aria-describedby'                        => true,
+            'aria-invalid'                            => true,
+            'aria-live'                               => true,
         );
         $allowed = wp_kses_allowed_html('post');
 
@@ -3901,7 +4192,7 @@ final class LinguaRank_AI_Plugin {
             'post_status' => $translation->post_status,
             'meta' => $meta,
         ));
-        update_post_meta($translation->ID, $this->translation_snapshot_meta_key(), array_slice($snapshots, 0, 5));
+        update_post_meta($translation->ID, $this->translation_snapshot_meta_key(), wp_slash(array_slice($snapshots, 0, 5)));
     }
 
     private function latest_translation_snapshot($translation_post_id) {
@@ -3931,7 +4222,7 @@ final class LinguaRank_AI_Plugin {
         foreach ((array) ($snapshot['meta'] ?? array()) as $meta_key => $value) {
             $meta_key = sanitize_key($meta_key) === $meta_key ? $meta_key : preg_replace('/[^A-Za-z0-9_\-:]/', '', (string) $meta_key);
             if ($meta_key !== '') {
-                update_post_meta($translation_post_id, $meta_key, $meta_key === '_elementor_data' ? wp_slash($value) : $value);
+                update_post_meta($translation_post_id, $meta_key, wp_slash($value));
             }
         }
         delete_post_meta($translation_post_id, '_elementor_css');
@@ -4358,6 +4649,7 @@ final class LinguaRank_AI_Plugin {
         );
         ?>
         <div class="wrap linguarank-ai-admin linguarank-ai-dashboard">
+            <?php settings_errors(); ?>
             <div class="linguarank-ai-header">
                 <div class="linguarank-ai-brand">
                     <span class="linguarank-ai-brand-mark" aria-hidden="true">
@@ -4539,6 +4831,7 @@ final class LinguaRank_AI_Plugin {
                         <?php settings_fields('linguarank_ai_settings'); ?>
                         <input type="hidden" name="<?php echo esc_attr(self::OPTION_KEY); ?>[_partial]" value="1">
                         <input type="hidden" name="<?php echo esc_attr(self::OPTION_KEY); ?>[auto_retranslate_glossary]" value="0">
+                        <input type="hidden" name="<?php echo esc_attr(self::OPTION_KEY); ?>[glossary_entries]" value="">
                     <section class="linguarank-ai-glossary-editor-card">
                         <aside>
                             <label><span><?php echo esc_html($this->t('glossary_preset')); ?> <?php echo wp_kses($this->admin_help('glossary'), $this->allowed_admin_html()); ?></span><select name="<?php echo esc_attr(self::OPTION_KEY); ?>[glossary_preset]" class="linguarank-ai-select" data-linguarank-ai-glossary-preset><?php foreach ($glossary_presets as $preset_key => $preset_rules) : ?><option value="<?php echo esc_attr($preset_key); ?>" data-preset-rules="<?php echo esc_attr($preset_rules); ?>" <?php selected($active_glossary_preset, $preset_key); ?>><?php echo esc_html($this->t('preset_' . $preset_key)); ?></option><?php endforeach; ?></select></label>
@@ -4583,6 +4876,12 @@ final class LinguaRank_AI_Plugin {
                     </div>
                     <form id="linguarank-ai-settings-form" method="post" action="options.php" class="linguarank-ai-settings-form">
                         <?php settings_fields('linguarank_ai_settings'); ?>
+                        <?php foreach (array('custom_provider_enabled', 'provider_fallback', 'translation_memory', 'auto_generate', 'translate_reusable_blocks', 'localize_internal_links', 'translate_taxonomy_terms', 'strict_provider_hosts', 'translate_acf', 'translate_elementor', 'translate_custom_meta', 'review_required', 'manual_edit_lock', 'translate_media_meta', 'translate_woocommerce_meta', 'translate_woocommerce_variations', 'translate_polylang_strings') as $linguarank_ai_checkbox) : ?>
+                            <input type="hidden" name="<?php echo esc_attr(self::OPTION_KEY . '[' . $linguarank_ai_checkbox . ']'); ?>" value="0">
+                        <?php endforeach; ?>
+                        <?php foreach (array('enabled_languages', 'post_types', 'custom_language_codes') as $linguarank_ai_list) : ?>
+                            <input type="hidden" name="<?php echo esc_attr(self::OPTION_KEY . '[' . $linguarank_ai_list . '][]'); ?>" value="">
+                        <?php endforeach; ?>
                         <div class="linguarank-ai-settings-workspace" data-linguarank-ai-settings-workspace hidden>
                             <aside class="linguarank-ai-settings-nav" role="tablist" aria-label="<?php echo esc_attr($this->t('control_center')); ?>">
                                 <?php foreach ($settings_sections as $settings_section => $settings_section_data) : ?>
@@ -4638,6 +4937,18 @@ final class LinguaRank_AI_Plugin {
                                     <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[openrouter_api_key]" type="password" value="" autocomplete="new-password" spellcheck="false" inputmode="text" placeholder="<?php echo esc_attr($this->option('openrouter_api_key') ? $this->t('key_saved_openrouter') : 'OpenRouter API key'); ?>">
                                     <small class="linguarank-ai-key-state"><?php echo esc_html($this->option('openrouter_api_key') ? $this->t('key_saved_openrouter') : $this->t('key_missing_openrouter')); ?></small>
                                 </label>
+                            </div>
+                            <div class="linguarank-ai-provider-checks">
+                                <?php foreach (array('wordpress_ai' => '', 'deepseek' => 'deepseek_api_key', 'openrouter' => 'openrouter_api_key') as $linguarank_ai_provider => $linguarank_ai_key_option) : ?>
+                                    <div class="linguarank-ai-provider-check-row">
+                                        <strong><?php echo esc_html($this->provider_label($linguarank_ai_provider)); ?></strong>
+                                        <?php if ($linguarank_ai_key_option !== '' && $this->option($linguarank_ai_key_option) && !defined($this->api_key_constants()[$linguarank_ai_key_option] ?? '')) : ?>
+                                            <label class="linguarank-ai-remove-key"><input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY . '[remove_' . $linguarank_ai_key_option . ']'); ?>" value="1" data-confirm="<?php echo esc_attr($this->t('remove_key_confirm')); ?>"><span><?php echo esc_html($this->t('remove_saved_key')); ?></span></label>
+                                        <?php endif; ?>
+                                        <?php echo wp_kses($this->render_provider_test_button($linguarank_ai_provider, false), $this->allowed_admin_html()); ?>
+                                    </div>
+                                <?php endforeach; ?>
+                                <small class="linguarank-ai-field-note"><?php echo esc_html($this->t('test_connection_note')); ?></small>
                             </div>
                             <?php echo wp_kses($this->render_custom_provider_settings(), $this->allowed_admin_html()); ?>
                             <div class="linguarank-ai-provider-control">
@@ -5542,6 +5853,96 @@ final class LinguaRank_AI_Plugin {
         }
     }
 
+    /**
+     * Test exactly one provider with its saved settings (no fallback): one short neutral request in the same
+     * segment format the translator uses, checked for the JSON contract and marker preservation.
+     */
+    public function ajax_test_provider_connection() {
+        check_ajax_referer('linguarank_ai_ajax', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(array('message' => $this->t('not_allowed_test')), 403);
+        }
+
+        $provider = sanitize_key(wp_unslash($_POST['provider'] ?? ''));
+        if (!in_array($provider, $this->provider_base_order(), true)) {
+            wp_send_json_error(array('message' => $this->t('failed')), 400);
+        }
+
+        $this->options = $this->get_options();
+        $label = $this->provider_label($provider);
+        if (!$this->provider_has_key($provider)) {
+            $message = $this->t('test_not_configured');
+            if ($provider === 'custom') {
+                $saved = (string) $this->option('custom_provider_endpoint', '');
+                $check = LinguaRank_AI_Security::endpoint_check($saved, 'custom', '0', false);
+                $message .= ' ' . ($saved === '' ? $this->t('custom_status_incomplete') : $this->endpoint_problem_text($check[0], $saved));
+            }
+            wp_send_json_error(array('message' => $label . ': ' . $message), 400);
+        }
+
+        $split = LinguaRank_AI_Segmenter::split('<p>Good morning, <strong>dear</strong> reader.</p>');
+        $segment = $split['segments']['s0'];
+        $target = 'uk';
+        foreach ((array) $this->option('enabled_languages', array()) as $code) {
+            if ($code !== 'en') {
+                $target = $code;
+                break;
+            }
+        }
+        $languages = $this->languages_config();
+        $target_name = $languages[$target]['target'] ?? strtoupper($target);
+        $instructions = implode("\n", array(
+            'Connection test for a website translation plugin.',
+            'Source language: English. Target language: ' . $target_name . '.',
+            'Translate the text of every item. Keep every marker such as <x1>…</x1> exactly once.',
+            'Return JSON only: {"translations":[{"id":"<id>","text":"<translated text>"}]}',
+        ));
+        $schema = array(
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => array('translations'),
+            'properties' => array('translations' => array('type' => 'array', 'items' => array('type' => 'object', 'additionalProperties' => false, 'required' => array('id', 'text'), 'properties' => array('id' => array('type' => 'string'), 'text' => array('type' => 'string'))))),
+        );
+        $started = microtime(true);
+        $endpoint_line = $provider === 'custom' ? ' ' . $this->t('test_endpoint', array(LinguaRank_AI_Security::strip_url_credentials((string) $this->option('custom_provider_endpoint', '')))) : '';
+
+        try {
+            $json = $this->provider_json($provider, $instructions, wp_json_encode(array('items' => array(array('id' => '1', 'text' => $segment['text']))), JSON_UNESCAPED_UNICODE), $schema, 'connection_test');
+            $elapsed = (int) round((microtime(true) - $started) * 1000);
+            $text = '';
+            foreach ((array) ($json['translations'] ?? array()) as $item) {
+                if (is_array($item) && (string) ($item['id'] ?? '') === '1' && isset($item['text']) && is_string($item['text'])) {
+                    $text = $item['text'];
+                }
+            }
+            $check = $text === '' ? array('valid' => false, 'message' => 'no item with id 1') : LinguaRank_AI_Segmenter::validate($segment, $text);
+            $this->record_api_diagnostic($provider, $check['valid'], $check['valid'] ? 'Connection test OK' : 'Connection test: ' . $check['message'], $elapsed / 1000, 40);
+            if (!$check['valid']) {
+                wp_send_json_error(array('message' => $label . ': ' . $this->t('test_bad_format', array($check['message'])) . $endpoint_line), 422);
+            }
+            $this->record_log('success', $this->t('test_ok', array($label, $this->provider_model_label($provider), $elapsed)));
+            wp_send_json_success(array('message' => $this->t('test_ok', array($label, $this->provider_model_label($provider), $elapsed)) . $endpoint_line, 'ms' => $elapsed));
+        } catch (Exception $exception) {
+            $elapsed = (int) round((microtime(true) - $started) * 1000);
+            $message = $this->redact_secrets($exception->getMessage());
+            $this->record_api_diagnostic($provider, false, $message, $elapsed / 1000, 40);
+            $this->record_log('error', $this->t('test_failed', array($label, $elapsed, $message)));
+            wp_send_json_error(array('message' => $this->t('test_failed', array($label, $elapsed, html_entity_decode($message, ENT_QUOTES, 'UTF-8'))) . $endpoint_line), 502);
+        }
+    }
+
+    private function provider_model_label($provider) {
+        $models = array(
+            'deepseek' => $this->option('deepseek_model', self::defaults()['deepseek_model']),
+            'openrouter' => $this->option('openrouter_model', self::defaults()['openrouter_model']),
+            'custom' => $this->option('custom_provider_model', self::defaults()['custom_provider_model']),
+            'wordpress_ai' => 'WordPress AI Client',
+        );
+
+        return (string) ($models[$provider] ?? $provider);
+    }
+
     public function ajax_run_health_check() {
         check_ajax_referer('linguarank_ai_ajax', 'nonce');
 
@@ -5807,13 +6208,29 @@ final class LinguaRank_AI_Plugin {
         }
     }
 
+    /**
+     * Lock lifetime: longer than one step can take (request timeout, one timeout retry and a short back-off).
+     */
+    private function translation_worker_lock_ttl() {
+        return max(360, (2 * absint($this->option('timeout', 120))) + 90);
+    }
+
     private function acquire_translation_worker_lock($post_id) {
+        global $wpdb;
+
+        wp_cache_delete(self::WORKER_LOCK_KEY, 'options');
         $existing = get_option(self::WORKER_LOCK_KEY, array());
-        if (is_array($existing) && !empty($existing['created']) && (time() - absint($existing['created'])) < 360) {
+        if (is_array($existing) && !empty($existing['created']) && (time() - absint($existing['created'])) < $this->translation_worker_lock_ttl()) {
             return '';
         }
         if ($existing) {
-            delete_option(self::WORKER_LOCK_KEY);
+            // Remove only the expired lock we just read; a worker that replaced it in the meantime keeps its lock.
+            $deleted = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::WORKER_LOCK_KEY, maybe_serialize($existing))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Conditional delete is the compare-and-swap for the worker lock.
+            wp_cache_delete(self::WORKER_LOCK_KEY, 'options');
+            wp_cache_delete('notoptions', 'options');
+            if (!$deleted) {
+                return '';
+            }
         }
 
         $token = wp_generate_uuid4();
@@ -5827,6 +6244,7 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function release_translation_worker_lock($token) {
+        wp_cache_delete(self::WORKER_LOCK_KEY, 'options');
         $lock = get_option(self::WORKER_LOCK_KEY, array());
         if (is_array($lock) && $token !== '' && hash_equals((string) ($lock['token'] ?? ''), (string) $token)) {
             delete_option(self::WORKER_LOCK_KEY);
@@ -5890,7 +6308,22 @@ final class LinguaRank_AI_Plugin {
     private function save_translation_job_state($post_id, $state) {
         $state = is_array($state) ? $state : array();
         $state['updated'] = time();
-        update_post_meta(absint($post_id), self::JOB_META_KEY, $state);
+        // Post meta APIs unslash values; slash first so block JSON escapes (\u003c) and literal backslashes survive.
+        update_post_meta(absint($post_id), self::JOB_META_KEY, wp_slash($state));
+    }
+
+    /**
+     * True while the job that a worker started with is still the stored job. A worker whose job was cancelled
+     * or replaced during a long provider request must not write its results.
+     */
+    private function translation_job_is_current($post_id, $job_id) {
+        if ((string) $job_id === '') {
+            return true;
+        }
+        wp_cache_delete(absint($post_id), 'post_meta');
+        $stored = $this->translation_job_state($post_id);
+
+        return $stored && hash_equals((string) ($stored['job_id'] ?? ''), (string) $job_id);
     }
 
     private function delete_translation_job_state($post_id) {
@@ -6027,9 +6460,13 @@ final class LinguaRank_AI_Plugin {
         }
 
         $language = $this->normalize_language_code((string) $languages[$language_index]);
+        $job_id = (string) ($state['job_id'] ?? '');
         try {
             $this->process_translation_job_language_step($post, $state, $language);
         } catch (Exception $exception) {
+            if (!$this->translation_job_is_current($post_id, $job_id)) {
+                return array('done' => true, 'message' => $this->t('translation_cancelled'));
+            }
             update_post_meta($post_id, $this->meta_key('status', $language), 'error');
             update_post_meta($post_id, $this->meta_key('error', $language), $exception->getMessage());
             $state['errors'][$language] = $exception->getMessage();
@@ -6037,6 +6474,12 @@ final class LinguaRank_AI_Plugin {
             $state['current'] = array();
             $this->record_log('error', $exception->getMessage(), $post_id, $language);
             $this->set_job_progress($post_id, $state, $language, 'error', 0.98, $this->t('language_error', array($this->job_language_name($language), $this->safe_substr($exception->getMessage(), 0, 120))));
+        }
+
+        if (!$this->translation_job_is_current($post_id, $job_id)) {
+            $this->record_log('info', 'A cancelled or replaced translation job finished a step; its result was discarded.', $post_id, $language);
+
+            return array('done' => true, 'message' => $this->t('translation_cancelled'));
         }
 
         if (absint($state['language_index'] ?? 0) >= count($languages)) {
@@ -6120,7 +6563,8 @@ final class LinguaRank_AI_Plugin {
             }
 
             if ($chunk) {
-                $translations = $this->translate_gutenberg_fragment_map($chunk, $source_language, $language);
+                $labels = isset($current['content_labels']) && is_array($current['content_labels']) ? $current['content_labels'] : array();
+                $translations = $this->translate_gutenberg_fragment_map($chunk, $source_language, $language, $labels);
                 $translated = isset($current['content_translated']) && is_array($current['content_translated']) ? $current['content_translated'] : array();
                 foreach ($translations as $id => $value) {
                     $translated[$id] = $value;
@@ -6141,7 +6585,7 @@ final class LinguaRank_AI_Plugin {
             $content = $this->localize_reusable_block_refs($content, $source_language, $language);
             $content = $this->localize_internal_links($content, $language);
             $current['content'] = $content;
-            unset($current['content_fragments'], $current['content_chunks'], $current['content_translated'], $current['content_plan']);
+            unset($current['content_fragments'], $current['content_chunks'], $current['content_translated'], $current['content_plan'], $current['content_labels']);
             $current['stage'] = $this->has_elementor_document($post_id) ? 'elementor_prepare' : 'title';
             $state['current'] = $current;
             $message = $current['stage'] === 'elementor_prepare' ? $this->t('translate_elementor_progress', array($language_name)) : $this->t('translate_title', array($language_name));
@@ -6264,6 +6708,9 @@ final class LinguaRank_AI_Plugin {
         }
 
         if ($stage === 'save') {
+            if (!$this->translation_job_is_current($post_id, (string) ($state['job_id'] ?? ''))) {
+                return;
+            }
             $content = (string) ($current['content'] ?? $post->post_content);
             $title = (string) ($current['title'] ?? $post->post_title);
             $excerpt = (string) ($current['excerpt'] ?? '');
@@ -6271,10 +6718,10 @@ final class LinguaRank_AI_Plugin {
             $hash = (string) ($state['source_hash'] ?? $this->source_hash($post));
             $custom_meta = isset($current['custom_meta']) && is_array($current['custom_meta']) ? $current['custom_meta'] : array();
 
-            update_post_meta($post_id, $this->meta_key('content', $language), $content);
-            update_post_meta($post_id, $this->meta_key('title', $language), $title);
-            update_post_meta($post_id, $this->meta_key('excerpt', $language), $excerpt);
-            update_post_meta($post_id, $this->meta_key('seo', $language), wp_json_encode($seo, JSON_UNESCAPED_UNICODE));
+            update_post_meta($post_id, $this->meta_key('content', $language), wp_slash($content));
+            update_post_meta($post_id, $this->meta_key('title', $language), wp_slash($title));
+            update_post_meta($post_id, $this->meta_key('excerpt', $language), wp_slash($excerpt));
+            update_post_meta($post_id, $this->meta_key('seo', $language), wp_slash(wp_json_encode($seo, JSON_UNESCAPED_UNICODE)));
             update_post_meta($post_id, $this->meta_key('hash', $language), $hash);
 
             $translation_post_id = $this->upsert_polylang_translation($post, $source_language, $language, $title, $content, $excerpt, $seo, $hash, $custom_meta);
@@ -6351,7 +6798,7 @@ final class LinguaRank_AI_Plugin {
 
         $documents = LinguaRank_AI_Elementor::collect_document_tree(absint($post_id));
         $fragments = LinguaRank_AI_Elementor::fragment_map($documents);
-        $chunks = $fragments ? $this->gutenberg_safe_batch_chunks($fragments) : array();
+        $chunks = $fragments ? $this->segment_aware_fragment_chunks($fragments, $language) : array();
         $this->record_log('info', sprintf(
             'Elementor preflight: %d documents, %d text fragments, %d safe batches.',
             count($documents),
@@ -6444,11 +6891,12 @@ final class LinguaRank_AI_Plugin {
                     $plan['mode']
                 ), $post_id, $language);
 
-                $chunks = $this->gutenberg_safe_batch_chunks($source_fragments);
+                $chunks = $this->segment_aware_fragment_chunks($source_fragments, $language);
 
                 return array(
                     'content_strategy' => 'parsed_gutenberg',
                     'content_fragments' => $source_fragments,
+                    'content_labels' => $this->gutenberg_fragment_labels($blocks, $fragments),
                     'content_chunks' => $this->translation_job_chunk_keys($chunks),
                     'content_chunk_index' => 0,
                     'content_chunk_total' => count($chunks),
@@ -6471,7 +6919,7 @@ final class LinguaRank_AI_Plugin {
             );
         }
 
-        $chunks = $this->gutenberg_safe_batch_chunks($fragments);
+        $chunks = $this->segment_aware_fragment_chunks($fragments, $language);
 
         return array(
             'content_strategy' => 'legacy_fragments',
@@ -6527,7 +6975,7 @@ final class LinguaRank_AI_Plugin {
             }
 
             $translated_content = $this->serialize_gutenberg_blocks($blocks);
-            $validation = $this->validate_fragment_shape($source_content, $translated_content);
+            $validation = $this->validate_fragment_shape($source_content, $translated_content, true);
             if (!$validation['valid']) {
                 throw new RuntimeException('Gutenberg validation failed: ' . esc_html((string) $validation['message']));
             }
@@ -6547,7 +6995,7 @@ final class LinguaRank_AI_Plugin {
 
         ksort($assembled);
         $translated_content = implode('', $assembled);
-        $validation = $this->validate_fragment_shape($source_content, $translated_content);
+        $validation = $this->validate_fragment_shape($source_content, $translated_content, true);
         if (!$validation['valid']) {
             throw new RuntimeException('Gutenberg validation failed: ' . esc_html((string) $validation['message']));
         }
@@ -6697,10 +7145,10 @@ final class LinguaRank_AI_Plugin {
 
                 $this->set_translation_progress($post_id, floor(($progress_step / $total_steps) * 100), $this->t('save_polylang', array($language_name)), $language, 'save');
 
-                update_post_meta($post_id, $this->meta_key('content', $language), $content);
-                update_post_meta($post_id, $this->meta_key('title', $language), $title);
-                update_post_meta($post_id, $this->meta_key('excerpt', $language), $excerpt);
-                update_post_meta($post_id, $this->meta_key('seo', $language), wp_json_encode($seo, JSON_UNESCAPED_UNICODE));
+                update_post_meta($post_id, $this->meta_key('content', $language), wp_slash($content));
+                update_post_meta($post_id, $this->meta_key('title', $language), wp_slash($title));
+                update_post_meta($post_id, $this->meta_key('excerpt', $language), wp_slash($excerpt));
+                update_post_meta($post_id, $this->meta_key('seo', $language), wp_slash(wp_json_encode($seo, JSON_UNESCAPED_UNICODE)));
                 update_post_meta($post_id, $this->meta_key('hash', $language), $hash);
 
                 $translation_post_id = $this->upsert_polylang_translation($post, $source_language, $language, $title, $content, $excerpt, $seo, $hash, $custom_meta);
@@ -6871,7 +7319,7 @@ final class LinguaRank_AI_Plugin {
             }
 
             $checked++;
-            $validation = $this->validate_fragment_shape($source->post_content, $translation->post_content);
+            $validation = $this->validate_fragment_shape($source->post_content, $translation->post_content, true, array('href'));
             if (!$validation['valid']) {
                 $issues[] = array('language' => $language, 'post_id' => $translation_post_id, 'message' => $this->t('qa_structure_issue', array($this->job_language_name($language), $validation['message'])));
             }
@@ -7089,7 +7537,15 @@ final class LinguaRank_AI_Plugin {
         return strlen((string) $text);
     }
 
-    private function validate_fragment_shape($original, $translated) {
+    /**
+     * Compare the structure of a source and a translated fragment.
+     *
+     * @param bool  $structure_only Skip text-level token checks. Use for content rebuilt from validated text
+     *                              segments, where protected literals were already checked per segment and
+     *                              entities may be re-encoded.
+     * @param array $ignore_attrs   Protected attribute names whose values may differ (for example localized href).
+     */
+    private function validate_fragment_shape($original, $translated, $structure_only = false, $ignore_attrs = array()) {
         if (trim((string) $translated) === '') {
             return array('valid' => false, 'message' => 'empty translation');
         }
@@ -7097,42 +7553,91 @@ final class LinguaRank_AI_Plugin {
         $original_comments = $this->gutenberg_comment_signature($original);
         $translated_comments = $this->gutenberg_comment_signature($translated);
         if ($original_comments !== $translated_comments) {
-            return array('valid' => false, 'message' => 'Gutenberg comment signature changed');
+            return array('valid' => false, 'message' => 'Gutenberg comment signature changed: ' . $this->first_signature_difference($original_comments, $translated_comments));
         }
 
         if (function_exists('parse_blocks')) {
             $original_blocks = parse_blocks($original);
             $translated_blocks = parse_blocks($translated);
-            if (!$this->same_block_shape($original_blocks, $translated_blocks)) {
-                return array('valid' => false, 'message' => 'block tree changed');
+            $difference = $this->block_shape_difference($original_blocks, $translated_blocks, array());
+            if ($difference !== '') {
+                return array('valid' => false, 'message' => 'block tree changed: ' . $difference);
             }
         }
 
-        $original_tokens = $this->protected_text_token_signature($original);
-        $translated_tokens = $this->protected_text_token_signature($translated);
-        if ($original_tokens !== $translated_tokens) {
-            return array('valid' => false, 'message' => 'protected text tokens changed');
+        if (!$structure_only) {
+            $original_tokens = $this->protected_text_token_signature($original);
+            $translated_tokens = $this->protected_text_token_signature($translated);
+            if ($original_tokens !== $translated_tokens) {
+                return array('valid' => false, 'message' => 'protected text tokens changed: ' . $this->first_signature_difference($original_tokens, $translated_tokens));
+            }
         }
 
         $original_tags = $this->html_tag_signature($original);
         $translated_tags = $this->html_tag_signature($translated);
         if ($original_tags !== $translated_tags) {
-            return array('valid' => false, 'message' => 'HTML tag order changed');
+            return array('valid' => false, 'message' => 'HTML tag order changed: ' . $this->first_signature_difference($original_tags, $translated_tags));
         }
 
         $original_attr_names = $this->html_attribute_name_signature($original);
         $translated_attr_names = $this->html_attribute_name_signature($translated);
         if ($original_attr_names !== $translated_attr_names) {
-            return array('valid' => false, 'message' => 'HTML attribute set changed');
+            return array('valid' => false, 'message' => 'HTML attribute set changed: ' . $this->first_signature_difference($original_attr_names, $translated_attr_names));
         }
 
-        $original_attrs = $this->html_protected_attribute_signature($original);
-        $translated_attrs = $this->html_protected_attribute_signature($translated);
+        $original_attrs = $this->html_protected_attribute_signature($original, $ignore_attrs);
+        $translated_attrs = $this->html_protected_attribute_signature($translated, $ignore_attrs);
         if ($original_attrs !== $translated_attrs) {
-            return array('valid' => false, 'message' => 'protected HTML attributes changed');
+            return array('valid' => false, 'message' => 'protected HTML attributes changed: ' . $this->first_signature_difference($original_attrs, $translated_attrs));
         }
 
         return array('valid' => true, 'message' => '');
+    }
+
+    /**
+     * Describe the first position where two signatures differ, e.g. "#4 expected br, got /p".
+     */
+    private function first_signature_difference($expected, $actual) {
+        $expected = array_values((array) $expected);
+        $actual = array_values((array) $actual);
+        $count = max(count($expected), count($actual));
+        for ($i = 0; $i < $count; $i++) {
+            $left = $expected[$i] ?? '(nothing)';
+            $right = $actual[$i] ?? '(nothing)';
+            if ($left !== $right) {
+                return sprintf('#%d expected %s, got %s', $i + 1, $this->safe_substr((string) $left, 0, 80), $this->safe_substr((string) $right, 0, 80));
+            }
+        }
+
+        return 'order differs';
+    }
+
+    /**
+     * Return '' when two parsed block trees have the same shape, otherwise a short description with the block path.
+     */
+    private function block_shape_difference($left, $right, $path) {
+        if (count($left) !== count($right)) {
+            return sprintf('%s has %d blocks instead of %d', $path ? 'block ' . implode('.', $path) : 'top level', count($right), count($left));
+        }
+
+        foreach ($left as $index => $left_block) {
+            $right_block = $right[$index] ?? array();
+            $here = array_merge($path, array((int) $index));
+            $left_name = $left_block['blockName'] ?? null;
+            $right_name = $right_block['blockName'] ?? null;
+            if ($left_name !== $right_name) {
+                return sprintf('block %s is %s instead of %s', implode('.', $here), $right_name ?: 'freeform', $left_name ?: 'freeform');
+            }
+            if ($this->recursive_keys($left_block['attrs'] ?? array()) !== $this->recursive_keys($right_block['attrs'] ?? array())) {
+                return sprintf('attributes of %s %s changed', $left_name ?: 'freeform', implode('.', $here));
+            }
+            $inner = $this->block_shape_difference($left_block['innerBlocks'] ?? array(), $right_block['innerBlocks'] ?? array(), $here);
+            if ($inner !== '') {
+                return $inner;
+            }
+        }
+
+        return '';
     }
 
     private function gutenberg_comment_signature($html) {
@@ -7196,7 +7701,8 @@ final class LinguaRank_AI_Plugin {
         return $signature;
     }
 
-    private function html_protected_attribute_signature($html) {
+    private function html_protected_attribute_signature($html, $ignore_attrs = array()) {
+        $ignore_attrs = array_map('strtolower', (array) $ignore_attrs);
         $html = $this->strip_gutenberg_comment_like_tokens($html);
         preg_match_all('/<\s*(?!\/|!)([a-z][a-z0-9:-]*)([^<>]*?)>/i', (string) $html, $tags, PREG_SET_ORDER);
         $signature = array();
@@ -7207,7 +7713,7 @@ final class LinguaRank_AI_Plugin {
 
             foreach ($attrs as $attr) {
                 $name = strtolower($attr[1]);
-                if (!$this->is_protected_html_attribute($name)) {
+                if (!$this->is_protected_html_attribute($name) || in_array($name, $ignore_attrs, true)) {
                     continue;
                 }
 
@@ -7239,33 +7745,6 @@ final class LinguaRank_AI_Plugin {
             'width',
             'height',
         ), true);
-    }
-
-    private function same_block_shape($left, $right) {
-        if (count($left) !== count($right)) {
-            return false;
-        }
-
-        foreach ($left as $index => $left_block) {
-            if (!isset($right[$index])) {
-                return false;
-            }
-
-            $right_block = $right[$index];
-            if (($left_block['blockName'] ?? null) !== ($right_block['blockName'] ?? null)) {
-                return false;
-            }
-
-            if ($this->recursive_keys($left_block['attrs'] ?? array()) !== $this->recursive_keys($right_block['attrs'] ?? array())) {
-                return false;
-            }
-
-            if (!$this->same_block_shape($left_block['innerBlocks'] ?? array(), $right_block['innerBlocks'] ?? array())) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private function recursive_keys($array, $prefix = '') {
