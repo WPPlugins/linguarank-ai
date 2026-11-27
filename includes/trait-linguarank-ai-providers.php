@@ -151,16 +151,17 @@ trait LinguaRank_AI_Providers_Trait {
             'context_hash' => hash('sha256', self::MEMORY_PROMPT_VERSION . '|' . $this->provider_signature() . '|' . $this->glossary_instruction($language)),
         );
 
-        if (!$this->translation_memory_db_set($key, $payload)) {
+        if ($this->translation_memory_db_set($key, $payload)) {
+            $this->schedule_translation_memory_cleanup();
+        } else {
             if (get_option($key, null) === null) {
                 add_option($key, $payload, '', false);
             } else {
                 update_option($key, $payload, false);
             }
+            $this->translation_memory_index_add($key);
         }
 
-        $this->translation_memory_index_add($key);
-        $this->cleanup_translation_memory();
         do_action('linguarank_ai_translation_memory_saved', array_merge($payload, array(
             'memory_key' => $key,
             'source_text' => (string) $source_text,
@@ -196,15 +197,15 @@ trait LinguaRank_AI_Providers_Trait {
     }
 
     private function provider_chain() {
+        $mode = $this->sanitize_provider_mode($this->option('provider_mode', 'auto'));
+        $fallback_enabled = $this->option('provider_fallback', '1') === '1';
         $available = array();
-        foreach ($this->provider_base_order() as $provider) {
+        $candidates = $mode !== 'auto' && !$fallback_enabled ? array($mode) : $this->provider_base_order();
+        foreach ($candidates as $provider) {
             if ($this->provider_has_key($provider)) {
                 $available[] = $provider;
             }
         }
-
-        $mode = $this->sanitize_provider_mode($this->option('provider_mode', 'auto'));
-        $fallback_enabled = $this->option('provider_fallback', '1') === '1';
 
         if ($mode === 'auto') {
             // With fallback off, Auto uses only the first configured provider.
@@ -213,7 +214,7 @@ trait LinguaRank_AI_Providers_Trait {
             return array_values(array_unique((array) apply_filters('linguarank_ai_provider_chain', $chain)));
         }
 
-        if (!$this->provider_has_key($mode)) {
+        if (!in_array($mode, $available, true)) {
             return $fallback_enabled ? $available : array();
         }
 
@@ -515,8 +516,16 @@ trait LinguaRank_AI_Providers_Trait {
         return LinguaRank_AI_Memory_Store::set(self::memory_table_name(), $key, $payload);
     }
 
-    private function cleanup_translation_memory() {
-        LinguaRank_AI_Memory_Store::cleanup(self::memory_table_name(), 5000);
+    private function schedule_translation_memory_cleanup() {
+        static $scheduled = array();
+        $table = self::memory_table_name();
+        if (isset($scheduled[$table])) {
+            return;
+        }
+        $scheduled[$table] = true;
+        add_action('shutdown', static function () use ($table) {
+            LinguaRank_AI_Memory_Store::cleanup($table, 5000);
+        });
     }
 
     private function wordpress_ai_model_preferences() {
@@ -537,7 +546,8 @@ trait LinguaRank_AI_Providers_Trait {
     private function wordpress_ai_prompt_builder($prompt, $preferences = null) {
         $builder = wp_ai_client_prompt()
             ->with_text((string) $prompt)
-            ->using_temperature((float) $this->option('temperature', 0.2));
+            ->using_temperature((float) $this->option('temperature', 0.2))
+            ->using_max_tokens(absint($this->option('max_output_tokens', 12000)));
 
         if ($preferences === null) {
             $preferences = $this->wordpress_ai_model_preferences();
@@ -854,6 +864,12 @@ trait LinguaRank_AI_Providers_Trait {
             $server_message = $this->provider_error_message($response);
             // Some OpenAI-compatible servers reject optional sampling parameters: retry without them once.
             if (in_array($code, array(400, 422), true)) {
+                if ($provider === 'custom' && isset($body['max_tokens']) && preg_match('/\bmax_tokens\b/i', $server_message)
+                    && preg_match('/max_completion_tokens|unsupported|not supported|unknown|unrecognized/i', $server_message)) {
+                    $body['max_completion_tokens'] = $body['max_tokens'];
+                    unset($body['max_tokens']);
+                    continue;
+                }
                 foreach (array('temperature', 'max_tokens', 'thinking', 'reasoning_effort') as $parameter) {
                     if (isset($body[$parameter]) && !in_array($parameter, $dropped, true) && stripos($server_message, $parameter) !== false) {
                         unset($body[$parameter]);
@@ -915,7 +931,7 @@ trait LinguaRank_AI_Providers_Trait {
         }
         $finish = (string) ($choice['finish_reason'] ?? '');
         if ($finish === 'length') {
-            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_truncated', array(absint($body['max_tokens'] ?? 0)))));
+            throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_truncated', array(absint($body['max_completion_tokens'] ?? $body['max_tokens'] ?? 0)))));
         }
         if ($finish === 'content_filter') {
             throw new RuntimeException(esc_html($label . ': ' . $this->t('provider_content_filter')));

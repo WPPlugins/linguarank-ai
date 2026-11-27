@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LinguaRank AI
  * Description: AI translation and SEO localization for Polylang, Gutenberg, Elementor, and ACF, with provider fallback.
- * Version: 1.2.5
+ * Version: 1.2.6
  * Author: irbiscss
  * Author URI: https://profiles.wordpress.org/irbiscss/
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LINGUARANK_AI_VERSION', '1.2.5');
+define('LINGUARANK_AI_VERSION', '1.2.6');
 define('LINGUARANK_AI_PLUGIN_FILE', __FILE__);
 define('LINGUARANK_AI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LINGUARANK_AI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -112,7 +112,7 @@ final class LinguaRank_AI_Plugin {
 
         add_action('save_post', array($this, 'save_post_meta'), 10, 3);
         add_action('save_post', array($this, 'schedule_translation_on_save'), 20, 3);
-        add_action(self::CRON_HOOK, array($this, 'translate_post_event'), 10, 1);
+        add_action(self::CRON_HOOK, array($this, 'translate_post_event'), 10, 2);
         add_action(self::REVIEW_CRON_HOOK, array($this, 'process_review_marking_batch'));
 
         if (get_option(self::REVIEW_QUEUE_KEY, array()) && !wp_next_scheduled(self::REVIEW_CRON_HOOK)) {
@@ -142,7 +142,6 @@ final class LinguaRank_AI_Plugin {
             $options['settings_version'] = LINGUARANK_AI_VERSION;
             update_option(self::OPTION_KEY, $options, false);
         }
-        self::install_roles();
     }
 
     public static function defaults() {
@@ -216,9 +215,7 @@ final class LinguaRank_AI_Plugin {
 
         self::install_roles();
 
-        if (!LinguaRank_AI_Memory_Store::exists(self::memory_table_name())) {
-            LinguaRank_AI_Memory_Store::install(self::memory_table_name());
-        }
+        LinguaRank_AI_Memory_Store::install(self::memory_table_name());
 
         delete_option('linguarank_ai_show_welcome');
     }
@@ -1718,7 +1715,11 @@ final class LinguaRank_AI_Plugin {
 
                 $is_fresh = $translation_post_id && $saved_hash && hash_equals($hash, $saved_hash);
 
-                if ($is_fresh) {
+                if ($stored_status === 'error') {
+                    $status = 'error';
+                    $status_label = $this->t('error');
+                    $status_class = 'linguarank-ai-error';
+                } elseif ($is_fresh && $stored_status !== 'pending') {
                     $status = 'completed';
                     $status_label = $this->t('ready');
                     $status_class = 'linguarank-ai-ok';
@@ -1726,10 +1727,6 @@ final class LinguaRank_AI_Plugin {
                     $status = 'pending';
                     $status_label = $this->t('pending');
                     $status_class = 'linguarank-ai-warn';
-                } elseif ($stored_status === 'error') {
-                    $status = 'error';
-                    $status_label = $this->t('error');
-                    $status_class = 'linguarank-ai-error';
                 } else {
                     $status = 'stale';
                     $status_label = $translation_post_id ? $this->t('update') : $this->t('create');
@@ -3681,7 +3678,7 @@ final class LinguaRank_AI_Plugin {
                 'custom_languages' => 'Добавьте языки сверх базовых из каталога. Выбранные языки будут добавлены в Polylang при сохранении настроек.',
                 'post_types' => 'Типы материалов, где появится блок перевода и которые будут доступны в таблице.',
                 'timeout' => 'Сколько секунд ждать ответ API на один запрос. Для длинных статей лучше 120-300.',
-                'max_tokens' => 'Максимальный размер ответа AI. Для больших Gutenberg-страниц лучше оставить высокий лимит.',
+                'max_tokens' => 'Общий лимит на один ответ, включая WordPress AI Client, DeepSeek, OpenRouter и свой сервер. Фактический предел зависит от модели и провайдера.',
                 'batch_size' => 'Сколько блоков отправлять в один запрос. Меньше - надежнее, больше - быстрее.',
                 'translation_memory' => 'Повторно использует уже переведенные одинаковые фрагменты.',
                 'auto_generate' => 'Автоматически запускает перевод после сохранения опубликованного материала.',
@@ -3725,7 +3722,7 @@ final class LinguaRank_AI_Plugin {
                 'custom_languages' => 'Додайте мови понад базові з каталогу. Вибрані мови буде додано в Polylang під час збереження налаштувань.',
                 'post_types' => 'Типи матеріалів, де зявиться блок перекладу і які будуть доступні в таблиці.',
                 'timeout' => 'Скільки секунд чекати відповідь API на один запит. Для довгих статей краще 120-300.',
-                'max_tokens' => 'Максимальний розмір відповіді AI. Для великих Gutenberg-сторінок краще залишити високий ліміт.',
+                'max_tokens' => 'Спільний ліміт на одну відповідь, зокрема для WordPress AI Client, DeepSeek, OpenRouter і власного сервера. Фактична межа залежить від моделі та провайдера.',
                 'batch_size' => 'Скільки блоків надсилати в один запит. Менше - надійніше, більше - швидше.',
                 'translation_memory' => 'Повторно використовує вже перекладені однакові фрагменти.',
                 'auto_generate' => 'Автоматично запускає переклад після збереження опублікованого матеріалу.',
@@ -3769,7 +3766,7 @@ final class LinguaRank_AI_Plugin {
                 'custom_languages' => 'Add languages beyond the defaults from the catalog. Missing selected languages are created in Polylang when settings are saved.',
                 'post_types' => 'Post types where the translation box appears and that are listed in the table.',
                 'timeout' => 'Seconds to wait for one API response. For long articles, 120-300 is safer.',
-                'max_tokens' => 'Maximum AI response size. Large Gutenberg pages usually need a high limit.',
+                'max_tokens' => 'Shared limit per response, including WordPress AI Client, DeepSeek, OpenRouter, and custom endpoints. The effective limit depends on the model and provider.',
                 'batch_size' => 'How many blocks to send in one request. Smaller is safer; larger is faster.',
                 'translation_memory' => 'Reuses identical fragments that were already translated.',
                 'auto_generate' => 'Automatically starts translation after saving published content.',
@@ -4589,7 +4586,7 @@ final class LinguaRank_AI_Plugin {
         $this->dashboard_rendering = true;
         $this->dashboard_status_cache = array();
         $this->dashboard_review_cache = null;
-        $this->options = $this->get_options();
+            $this->options = $this->get_options();
         $languages = $this->languages_config();
         $posts = $this->dashboard_posts(35);
         $stats = $this->dashboard_stats($posts);
@@ -4769,8 +4766,9 @@ final class LinguaRank_AI_Plugin {
                     </select>
                     <div class="linguarank-ai-estimate" data-linguarank-ai-estimate><strong><?php echo esc_html($this->t('estimate_title')); ?></strong><span><?php echo esc_html($this->t('estimate_hint')); ?></span></div>
                     <button type="button" class="button button-primary linguarank-ai-run-selected"><?php echo esc_html($this->t('translate_selected')); ?></button>
-                    <div class="linguarank-ai-ajax-result" data-linguarank-ai-global-result></div>
+                    <div class="linguarank-ai-ajax-result" data-linguarank-ai-global-result role="status"></div>
                     <div class="linguarank-ai-progress-holder" data-linguarank-ai-progress-global></div>
+                    <div class="linguarank-ai-quick-translations" data-linguarank-ai-quick-translations data-open-label="<?php echo esc_attr($this->t('open_translation')); ?>"></div>
                 </section>
                 </div>
             </section>
@@ -5066,8 +5064,9 @@ final class LinguaRank_AI_Plugin {
                                 <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[timeout]" type="number" min="20" max="300" value="<?php echo esc_attr($this->option('timeout')); ?>">
                             </label>
                             <label data-linguarank-ai-settings-section="advanced">
-                                <span><?php echo esc_html($this->t('max_tokens')); ?> <?php echo wp_kses($this->admin_help('max_tokens'), $this->allowed_admin_html()); ?></span>
-                                <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[max_output_tokens]" type="number" min="1000" max="30000" step="500" value="<?php echo esc_attr($this->option('max_output_tokens')); ?>">
+                                <span><?php echo esc_html($this->t('max_tokens')); ?></span>
+                                <input name="<?php echo esc_attr(self::OPTION_KEY); ?>[max_output_tokens]" type="number" min="1000" max="30000" step="500" value="<?php echo esc_attr($this->option('max_output_tokens')); ?>" aria-describedby="linguarank-ai-max-tokens-note">
+                                <small id="linguarank-ai-max-tokens-note" class="description"><?php echo esc_html($this->admin_help_text('max_tokens')); ?></small>
                             </label>
                             <label data-linguarank-ai-settings-section="advanced">
                                 <span><?php echo esc_html($this->t('batch_size')); ?> <?php echo wp_kses($this->admin_help('batch_size'), $this->allowed_admin_html()); ?></span>
@@ -5474,10 +5473,7 @@ final class LinguaRank_AI_Plugin {
 
         $post = get_post($post_id);
         $this->options = $this->get_options();
-        $job = $this->start_translation_job($post_id, $post ? $this->target_languages_for_post($post) : $this->option('enabled_languages'), true);
-        if (empty($job['done']) && !wp_next_scheduled(self::CRON_HOOK, array($post_id))) {
-            wp_schedule_single_event(time() + 2, self::CRON_HOOK, array($post_id));
-        }
+        $this->start_translation_job($post_id, $post ? $this->target_languages_for_post($post) : $this->option('enabled_languages'), true);
 
         wp_safe_redirect(add_query_arg('linguarank_ai_translated', '1', get_edit_post_link($post_id, 'url')));
         exit;
@@ -5763,6 +5759,9 @@ final class LinguaRank_AI_Plugin {
         }
 
         $result = $this->clear_translations_for_source($post_id);
+        if (!empty($result['busy'])) {
+            wp_send_json_error(array('message' => $result['message']), 409);
+        }
 
         wp_send_json_success(array(
             'message' => $result['message'],
@@ -5969,7 +5968,6 @@ final class LinguaRank_AI_Plugin {
         wp_send_json_success(array(
             'progress' => $progress,
             'progressHtml' => $this->render_progress_bar($post_id),
-            'statusesHtml' => $this->render_status_badges($post_id),
         ));
     }
 
@@ -6007,6 +6005,7 @@ final class LinguaRank_AI_Plugin {
                 'message' => $result['message'] ?? ($this->has_status_errors($post_id) ? $this->t('translation_done_with_errors') : $this->t('done')),
                 'jobRunning' => empty($result['done']),
                 'done' => !empty($result['done']),
+                'hasErrors' => !empty($result['done']) && $this->has_status_errors($post_id),
                 'statusesHtml' => $this->render_status_badges($post_id),
                 'progressHtml' => $this->render_progress_bar($post_id),
                 'qaHtml' => $this->render_quality_report($post_id),
@@ -6244,21 +6243,27 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function release_translation_worker_lock($token) {
+        global $wpdb;
+
         wp_cache_delete(self::WORKER_LOCK_KEY, 'options');
         $lock = get_option(self::WORKER_LOCK_KEY, array());
         if (is_array($lock) && $token !== '' && hash_equals((string) ($lock['token'] ?? ''), (string) $token)) {
-            delete_option(self::WORKER_LOCK_KEY);
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Release only the lock this worker owns.
+            $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::WORKER_LOCK_KEY, maybe_serialize($lock)));
+            wp_cache_delete(self::WORKER_LOCK_KEY, 'options');
+            wp_cache_delete('notoptions', 'options');
         }
     }
 
-    private function reschedule_translation_event($post_id, $delay = 12) {
+    private function reschedule_translation_event($post_id, $delay = 12, $job_id = '') {
         $post_id = absint($post_id);
-        if ($post_id && !wp_next_scheduled(self::CRON_HOOK, array($post_id))) {
-            wp_schedule_single_event(time() + max(5, absint($delay)), self::CRON_HOOK, array($post_id));
+        $args = $job_id === '' ? array($post_id) : array($post_id, $job_id);
+        if ($post_id && !wp_next_scheduled(self::CRON_HOOK, $args)) {
+            wp_schedule_single_event(time() + max(5, absint($delay)), self::CRON_HOOK, $args);
         }
     }
 
-    public function translate_post_event($post_id) {
+    public function translate_post_event($post_id, $job_id = '') {
         $post_id = absint($post_id);
         if (!$post_id) {
             return;
@@ -6269,32 +6274,60 @@ final class LinguaRank_AI_Plugin {
             return;
         }
 
+        if ($job_id !== '' && !$this->translation_job_is_current($post_id, $job_id)) {
+            return;
+        }
+
         if (get_transient(self::WORKER_COOLDOWN_KEY)) {
-            $this->reschedule_translation_event($post_id, 12 + wp_rand(0, 8));
+            $this->reschedule_translation_event($post_id, 12 + wp_rand(0, 8), $job_id);
             return;
         }
 
         $lock_token = $this->acquire_translation_worker_lock($post_id);
         if ($lock_token === '') {
-            $this->reschedule_translation_event($post_id, 15 + wp_rand(0, 10));
+            $this->reschedule_translation_event($post_id, 15 + wp_rand(0, 10), $job_id);
             return;
         }
 
+        $previous_user_id = get_current_user_id();
         try {
+            if ($job_id !== '' && !$this->translation_job_is_current($post_id, $job_id)) {
+                return;
+            }
             $state = $this->translation_job_state($post_id);
             if (!$state) {
-                $this->start_translation_job($post_id, $this->target_languages_for_post($post), false);
+                $started = $this->start_translation_job($post_id, $this->target_languages_for_post($post), false);
+                $state = $started['state'] ?? array();
+            }
+            $job_id = (string) ($state['job_id'] ?? '');
+            if (!empty($state['requested_by'])) {
+                wp_set_current_user(absint($state['requested_by']));
+                if (!$this->can_translate_post($post_id)) {
+                    $message = $this->t('not_allowed_translate');
+                    foreach (array_slice((array) $state['languages'], absint($state['language_index'] ?? 0)) as $language) {
+                        update_post_meta($post_id, $this->meta_key('status', $language), 'error');
+                        update_post_meta($post_id, $this->meta_key('error', $language), $message);
+                    }
+                    $this->delete_translation_job_state($post_id);
+                    $this->set_translation_progress($post_id, 100, $message, '', 'error', true);
+                    return;
+                }
             }
 
             $result = $this->process_translation_job_step($post_id);
             set_transient(self::WORKER_COOLDOWN_KEY, '1', 3);
             if (empty($result['done'])) {
-                $this->reschedule_translation_event($post_id, 8);
+                $this->reschedule_translation_event($post_id, 8, $job_id);
             }
         } catch (Throwable $exception) {
             $this->record_log('error', 'Background translation step failed: ' . $exception->getMessage(), $post_id);
-            $this->reschedule_translation_event($post_id, 30);
+            if ($job_id !== '' && $this->translation_job_is_current($post_id, $job_id)) {
+                $this->reschedule_translation_event($post_id, 30, $job_id);
+            }
         } finally {
+            if (get_current_user_id() !== $previous_user_id) {
+                wp_set_current_user($previous_user_id);
+            }
             $this->release_translation_worker_lock($lock_token);
         }
     }
@@ -6327,6 +6360,10 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function delete_translation_job_state($post_id) {
+        $state = $this->translation_job_state($post_id);
+        if (!empty($state['job_id'])) {
+            wp_clear_scheduled_hook(self::CRON_HOOK, array(absint($post_id), (string) $state['job_id']));
+        }
         delete_post_meta(absint($post_id), self::JOB_META_KEY);
     }
 
@@ -6400,6 +6437,7 @@ final class LinguaRank_AI_Plugin {
             'job_id' => function_exists('wp_generate_uuid4') ? wp_generate_uuid4() : md5((string) microtime(true) . ':' . $post_id),
             'post_id' => $post_id,
             'source_language' => $source_language,
+            'requested_by' => $force ? get_current_user_id() : 0,
             'source_hash' => $this->source_hash($post),
             'languages' => array_values($target_languages),
             'language_index' => 0,
@@ -6418,6 +6456,7 @@ final class LinguaRank_AI_Plugin {
         }
 
         $this->save_translation_job_state($post_id, $state);
+        $this->reschedule_translation_event($post_id, 12, $state['job_id']);
         $this->set_translation_progress($post_id, 1, $this->t('translation_queued'), '', 'queued');
 
         return array('done' => false, 'message' => $this->t('translation_queued'), 'state' => $state);
@@ -6427,7 +6466,7 @@ final class LinguaRank_AI_Plugin {
         $post_id = absint($post_id);
         $state = $this->translation_job_state($post_id);
         if (!$state || !empty($state['done'])) {
-            return array('done' => true, 'message' => $this->t('final_done'));
+            return array('done' => true, 'message' => $this->progress_data($post_id)['message']);
         }
 
         $post = get_post($post_id);
@@ -6456,14 +6495,14 @@ final class LinguaRank_AI_Plugin {
         $languages = array_values((array) ($state['languages'] ?? array()));
         $language_index = absint($state['language_index'] ?? 0);
         if ($language_index >= count($languages)) {
-            return $this->finish_translation_job($post_id, $state);
+            return $this->finish_translation_job($post_id);
         }
 
         $language = $this->normalize_language_code((string) $languages[$language_index]);
         $job_id = (string) ($state['job_id'] ?? '');
         try {
             $this->process_translation_job_language_step($post, $state, $language);
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             if (!$this->translation_job_is_current($post_id, $job_id)) {
                 return array('done' => true, 'message' => $this->t('translation_cancelled'));
             }
@@ -6483,7 +6522,7 @@ final class LinguaRank_AI_Plugin {
         }
 
         if (absint($state['language_index'] ?? 0) >= count($languages)) {
-            return $this->finish_translation_job($post_id, $state);
+            return $this->finish_translation_job($post_id);
         }
 
         $this->save_translation_job_state($post_id, $state);
@@ -6491,14 +6530,11 @@ final class LinguaRank_AI_Plugin {
         return array('done' => false, 'message' => $this->progress_data($post_id)['message'] ?? $this->t('working'));
     }
 
-    private function finish_translation_job($post_id, $state) {
+    private function finish_translation_job($post_id) {
         $message = $this->has_status_errors($post_id) ? $this->t('final_error') : $this->t('final_done');
-        $state['done'] = true;
-        $state['current'] = array();
-        $this->save_translation_job_state($post_id, $state);
         $this->delete_translation_job_state($post_id);
-        $this->update_quality_report($post_id);
         $this->set_translation_progress($post_id, 100, $message, '', 'done', true);
+        $this->update_quality_report($post_id);
 
         return array('done' => true, 'message' => $message);
     }
@@ -6718,16 +6754,17 @@ final class LinguaRank_AI_Plugin {
             $hash = (string) ($state['source_hash'] ?? $this->source_hash($post));
             $custom_meta = isset($current['custom_meta']) && is_array($current['custom_meta']) ? $current['custom_meta'] : array();
 
+            $translation_post_id = $this->upsert_polylang_translation($post, $source_language, $language, $title, $content, $excerpt, $seo, $hash, $custom_meta);
+            if (!$translation_post_id) {
+                throw new RuntimeException(esc_html($this->t('polylang_inactive_progress')));
+            }
             update_post_meta($post_id, $this->meta_key('content', $language), wp_slash($content));
             update_post_meta($post_id, $this->meta_key('title', $language), wp_slash($title));
             update_post_meta($post_id, $this->meta_key('excerpt', $language), wp_slash($excerpt));
             update_post_meta($post_id, $this->meta_key('seo', $language), wp_slash(wp_json_encode($seo, JSON_UNESCAPED_UNICODE)));
             update_post_meta($post_id, $this->meta_key('hash', $language), $hash);
 
-            $translation_post_id = $this->upsert_polylang_translation($post, $source_language, $language, $title, $content, $excerpt, $seo, $hash, $custom_meta);
-            if ($translation_post_id) {
-                update_post_meta($post_id, $this->meta_key('post', $language), $translation_post_id);
-            }
+            update_post_meta($post_id, $this->meta_key('post', $language), $translation_post_id);
 
             update_post_meta($post_id, $this->meta_key('status', $language), 'completed');
             delete_post_meta($post_id, $this->meta_key('error', $language));
@@ -7004,6 +7041,9 @@ final class LinguaRank_AI_Plugin {
     }
 
     private function set_job_progress($post_id, $state, $language, $stage, $stage_progress, $message) {
+        if (!$this->translation_job_is_current($post_id, (string) ($state['job_id'] ?? ''))) {
+            return;
+        }
         $languages = array_values((array) ($state['languages'] ?? array()));
         $total = max(1, count($languages));
         $language_index = min($total - 1, absint($state['language_index'] ?? 0));
@@ -7253,17 +7293,6 @@ final class LinguaRank_AI_Plugin {
         return array_values(array_unique(array_filter(array_map('absint', $ids))));
     }
 
-    private function reset_polylang_source_translations($post_id) {
-        $post_id = absint($post_id);
-        $post = get_post($post_id);
-        if (!$post || !$this->polylang_active()) {
-            return;
-        }
-        $source_language = $this->post_source_language($post);
-        LinguaRank_AI_Language_Bridge::set_post_language($post_id, $source_language);
-        LinguaRank_AI_Language_Bridge::save_post_translations(array($source_language => $post_id));
-    }
-
     private function delete_translation_posts_for_source($post_id) {
         $deleted = array();
         $errors = array();
@@ -7279,13 +7308,22 @@ final class LinguaRank_AI_Plugin {
                 $errors[] = '#' . $translation_post_id;
             }
         }
-        $this->reset_polylang_source_translations($post_id);
         return array('deleted' => count($deleted), 'deleted_ids' => $deleted, 'errors' => $errors);
     }
 
     private function clear_translations_for_source($post_id) {
-        $result = $this->delete_translation_posts_for_source($post_id);
-        $this->clear_translation_meta($post_id);
+        $token = $this->acquire_translation_worker_lock($post_id);
+        if ($token === '') {
+            return array('deleted' => 0, 'busy' => true, 'message' => $this->t('worker_busy'));
+        }
+        try {
+            $result = $this->delete_translation_posts_for_source($post_id);
+            if (empty($result['errors'])) {
+                $this->clear_translation_meta($post_id);
+            }
+        } finally {
+            $this->release_translation_worker_lock($token);
+        }
         $message = $this->t('translations_deleted', array(absint($result['deleted'] ?? 0)));
         if (!empty($result['errors'])) {
             $message .= ' ' . $this->t('translation_delete_failed', array(implode('; ', $result['errors'])));

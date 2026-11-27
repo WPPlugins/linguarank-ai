@@ -1,5 +1,14 @@
 LinguaRank AI changelog
 
+= 1.2.6 =
+* Schedule manual jobs in WP-Cron and discard queued callbacks for expired job IDs.
+* Preserve manual Polylang relationships during generated translation cleanup.
+* Fix translation memory storage for 81-character keys and reduce housekeeping queries.
+* Show translation links directly in Quick Translate.
+* Apply the shared output token limit to WordPress AI Client and reduce batch sizes at low limits.
+* Recognize the alternate output token parameter on OpenAI-compatible servers.
+* Reduce progress polling work and retain errors on failed regeneration.
+
 = 1.2.5 =
 * Check the WordPress AI Client text capability and respect the site's AI setting.
 * Prefer locale-specific glossary rules over general rules for the same term.

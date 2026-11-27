@@ -22,6 +22,9 @@ trait LinguaRank_AI_Content_Adapters_Trait {
 
     private function assert_translation_writable($translation_post_id) {
         $translation_post_id = absint($translation_post_id);
+        if ($translation_post_id && get_current_user_id() && !current_user_can('edit_post', $translation_post_id)) {
+            throw new RuntimeException(esc_html($this->t('not_allowed_translate')));
+        }
         if (!$translation_post_id || $this->option('manual_edit_lock', '1') !== '1') {
             return;
         }

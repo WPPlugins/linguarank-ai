@@ -1,4 +1,16 @@
 /* LinguaRank AI workspace design system. Loaded after the functional admin CSS. */
+.linguarank-ai-quick-translations:not(:empty) {
+    margin-block-start: 12px;
+}
+
+.linguarank-ai-quick-translations .linguarank-ai-status-list {
+    margin: 0;
+}
+
+.linguarank-ai-quick-translations .linguarank-ai-status-list li {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
 .toplevel_page_linguarank-ai #wpcontent,
 .toplevel_page_linguarank-ai #wpbody-content {
     background: #f2f5f2;

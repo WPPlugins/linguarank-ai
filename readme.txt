@@ -4,7 +4,7 @@ Tags: translation, multilingual, polylang, ai, seo
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.5
+Stable tag: 1.2.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -113,6 +113,10 @@ Direct DeepSeek, OpenRouter, and optional custom-provider keys are stored in the
 
 == Frequently Asked Questions ==
 
+= Does Max Output Tokens apply to my custom provider? =
+
+Yes. The Advanced setting is a shared per-request output budget for WordPress AI Client, DeepSeek, OpenRouter, and custom OpenAI-compatible endpoints. Providers and models may enforce a lower limit. For a truncated response, reduce the batch size or choose a model that supports a larger output.
+
 = Does the source need to use a specific language? =
 
 No. Any language configured in Polylang can be the source language. The source language is skipped when target translations are created.
@@ -178,6 +182,15 @@ LinguaRank AI does not collect analytics, create an external LinguaRank account,
 The Manrope font is bundled locally for the LinguaRank AI admin interface. Copyright 2018 The Manrope Project Authors. Manrope is licensed under the SIL Open Font License 1.1; the full license is included at `assets/fonts/OFL.txt`. No font is loaded from a remote service.
 
 == Changelog ==
+
+= 1.2.6 =
+* Resume manual translation jobs through WP-Cron when the admin tab closes.
+* Preserve manual Polylang links when removing generated translations.
+* Repair the translation memory key column and reduce database work during translation.
+* Show links to translated items in Quick Translate as soon as the job finishes.
+* Apply the shared output token limit to WordPress AI Client and clarify the setting for all providers.
+* Use smaller batches at low output limits and support alternate token parameters on compatible servers.
+* Reduce progress polling work and show errors when a previously translated item fails to regenerate.
 
 = 1.2.5 =
 * WordPress AI Client readiness now uses the text-generation capability check and respects the site's AI setting.

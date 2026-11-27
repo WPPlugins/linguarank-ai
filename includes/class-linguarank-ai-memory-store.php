@@ -8,6 +8,8 @@ if (!defined('ABSPATH')) {
 }
 
 final class LinguaRank_AI_Memory_Store {
+    private static $table_exists = array();
+
     private static function table_name($table) {
         return preg_replace('/[^A-Za-z0-9_]/', '', (string) $table);
     }
@@ -24,7 +26,7 @@ final class LinguaRank_AI_Memory_Store {
 
         $charset_collate = $wpdb->get_charset_collate();
         $sql = "CREATE TABLE {$table} (
-            memory_key varchar(80) NOT NULL,
+            memory_key varchar(96) NOT NULL,
             value longtext NOT NULL,
             type varchar(120) NOT NULL DEFAULT '',
             source_language varchar(24) NOT NULL DEFAULT '',
@@ -40,6 +42,7 @@ final class LinguaRank_AI_Memory_Store {
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta($sql);
+        unset(self::$table_exists[$table]);
     }
 
     public static function exists($table) {
@@ -51,11 +54,15 @@ final class LinguaRank_AI_Memory_Store {
         if (!$wpdb) {
             return false;
         }
+        if (array_key_exists($table, self::$table_exists)) {
+            return self::$table_exists[$table];
+        }
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Checks for the plugin-owned translation memory table.
-        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table));
+        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
 
-        return $found === $table;
+        self::$table_exists[$table] = $found === $table;
+        return self::$table_exists[$table];
     }
 
     public static function get($table, $key) {

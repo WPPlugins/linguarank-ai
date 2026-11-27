@@ -559,7 +559,7 @@ trait LinguaRank_AI_Translation_Core_Trait {
     private function gutenberg_safe_batch_token_limit() {
         $max_output_tokens = max(1000, absint($this->option('max_output_tokens', 12000)));
 
-        return max(1200, min(5200, (int) floor($max_output_tokens * 0.7)));
+        return min(5200, (int) floor($max_output_tokens * 0.7));
     }
 
     private function gutenberg_safe_batch_char_limit() {

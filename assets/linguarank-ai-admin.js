@@ -1,6 +1,8 @@
 (function ($) {
     'use strict';
 
+    var quickPostId = null;
+
     function messageFromResponse(response) {
         if (response && response.data && response.data.message) {
             return response.data.message;
@@ -11,8 +13,8 @@
 
     function setResult(postId, text, isError) {
         var $targets = $('[data-linguarank-ai-result-for="' + postId + '"]');
-        if (!$targets.length) {
-            $targets = $('[data-linguarank-ai-global-result]');
+        if (String(postId) === quickPostId) {
+            $targets = $targets.add('[data-linguarank-ai-global-result]');
         }
 
         $targets
@@ -52,13 +54,25 @@
         $('[data-linguarank-ai-status-shell="' + postId + '"]').html(html);
     }
 
+    function showQuickTranslations(postId, response) {
+        if (String(postId) !== quickPostId) {
+            return;
+        }
+
+        var $results = $('[data-linguarank-ai-quick-translations]').html(response.statusesHtml || '');
+        $results.find('li.linguarank-ai-source').remove();
+        $results.find('.linguarank-ai-post-link').text($results.attr('data-open-label'));
+    }
+
     function updateProgress(postId, html) {
         if (!html) {
             return;
         }
 
         $('[data-linguarank-ai-progress-for="' + postId + '"]').html(html);
-        $('[data-linguarank-ai-progress-global]').html(html);
+        if (String(postId) === quickPostId) {
+            $('[data-linguarank-ai-progress-global]').html(html);
+        }
     }
 
     function updateQuality(postId, html) {
@@ -71,13 +85,14 @@
 
     function startProgressPolling(postId) {
         var stopped = false;
+        var request = null;
 
         function poll() {
-            if (stopped) {
+            if (stopped || request || document.hidden) {
                 return;
             }
 
-            $.ajax({
+            request = $.ajax({
                 method: 'POST',
                 url: LinguaRankAIAdmin.ajaxUrl,
                 dataType: 'json',
@@ -87,17 +102,17 @@
                     post_id: postId
                 }
             }).done(function (response) {
-                if (!response || !response.success) {
+                if (stopped || !response || !response.success) {
                     return;
                 }
 
-                updateStatuses(postId, response.data.statusesHtml);
                 updateProgress(postId, response.data.progressHtml);
-                updateQuality(postId, response.data.qaHtml);
 
                 if (response.data.progress && response.data.progress.done) {
                     stopped = true;
                 }
+            }).always(function () {
+                request = null;
             });
         }
 
@@ -113,6 +128,9 @@
         return function () {
             stopped = true;
             window.clearInterval(timer);
+            if (request) {
+                request.abort();
+            }
         };
     }
 
@@ -142,7 +160,8 @@
             updateQuality(postId, response.data.qaHtml);
 
             if (response.data.done || !response.data.jobRunning) {
-                setResult(postId, response.data.message || LinguaRankAIAdmin.strings.done, false);
+                showQuickTranslations(postId, response.data);
+                setResult(postId, response.data.message || LinguaRankAIAdmin.strings.done, !!response.data.hasErrors);
                 if (stopPolling) {
                     stopPolling();
                 }
@@ -155,6 +174,9 @@
                 processTranslationJob(postId, $button, stopPolling, callback);
             }, 450);
         }).fail(function (xhr) {
+            if (xhr.responseJSON && xhr.responseJSON.data) {
+                showQuickTranslations(postId, xhr.responseJSON.data);
+            }
             setResult(postId, messageFromResponse(xhr.responseJSON || null), true);
             if (stopPolling) {
                 stopPolling();
@@ -188,6 +210,7 @@
         }).done(function (response) {
             if (!response || !response.success) {
                 setResult(postId, messageFromResponse(response), true);
+                if (callback) { callback(false); }
                 return;
             }
 
@@ -202,6 +225,9 @@
                 return;
             }
 
+            if (isTranslationAction) {
+                showQuickTranslations(postId, response.data);
+            }
             setResult(postId, response.data.message || LinguaRankAIAdmin.strings.done, false);
             if (callback) { callback(true); }
         }).fail(function (xhr) {
@@ -623,6 +649,8 @@
     }
 
     $(document).on('change', '#linguarank_ai_quick_post', function () {
+        quickPostId = null;
+        $('[data-linguarank-ai-quick-translations], [data-linguarank-ai-progress-global], [data-linguarank-ai-global-result]').empty();
         estimateTranslation($(this).val());
     });
 
@@ -804,6 +832,8 @@
             return;
         }
 
+        quickPostId = String(postId);
+        $('[data-linguarank-ai-quick-translations], [data-linguarank-ai-progress-global]').empty();
         runAction(postId, 'linguarank_ai_generate_post_translations', $(this));
     });
 
